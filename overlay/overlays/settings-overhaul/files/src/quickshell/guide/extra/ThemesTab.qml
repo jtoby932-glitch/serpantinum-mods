@@ -413,36 +413,35 @@ GuideTab {
         }
 
         XSection { rootObj: tab.rootObj; text: "Themes" }
-        GridLayout {
+        // A plain Grid, not a GridLayout: the cards take their width from the grid, and a GridLayout feeding that
+        // back into the page's ColumnLayout is a polish loop that Qt breaks by leaving later grids unlaid.
+        Grid {
             id: presetGrid
             Layout.fillWidth: true
             columns: 2
-            columnSpacing: tab.rootObj.s(8)
-            rowSpacing: tab.rootObj.s(8)
+            spacing: tab.rootObj.s(8)
             Repeater {
                 model: tab.st.presets
                 delegate: ThemeCard {
                     required property var modelData
-                    // a width fixed from the grid's own width: card heights depend on it, so it must not come back out of the layout pass
-                    Layout.preferredWidth: Math.floor((presetGrid.width - presetGrid.columnSpacing) / 2); Layout.alignment: Qt.AlignTop
+                    width: Math.max(0, Math.floor((presetGrid.width - presetGrid.spacing) / 2))
                     theme: modelData
                 }
             }
         }
 
         XSection { rootObj: tab.rootObj; text: "Your own"; visible: tab.st.custom.length > 0 }
-        GridLayout {
+        Grid {
             id: customGrid
             visible: tab.st.custom.length > 0
             Layout.fillWidth: true
             columns: 2
-            columnSpacing: tab.rootObj.s(8)
-            rowSpacing: tab.rootObj.s(8)
+            spacing: tab.rootObj.s(8)
             Repeater {
                 model: tab.st.custom
                 delegate: ThemeCard {
                     required property var modelData
-                    Layout.preferredWidth: Math.floor((customGrid.width - customGrid.columnSpacing) / 2); Layout.alignment: Qt.AlignTop
+                    width: Math.max(0, Math.floor((customGrid.width - customGrid.spacing) / 2))
                     theme: modelData
                     custom: true
                 }
