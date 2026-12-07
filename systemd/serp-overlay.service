@@ -1,0 +1,6 @@
+[Unit]
+Description=Re-apply serpantinum-mods overlays to the active Serpantinum version
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/serp-overlay apply --notify

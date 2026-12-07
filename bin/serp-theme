@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""serp-theme: one-click desktop themes for Serpantinum (Settings > Themes).
+
+A theme sets the look of every part at once: the bar, dock, Super menu, island, launcher, lock screen and
+on-screen display designs, plus how windows sit (gaps, corners, border) and move. The colours still come from the wallpaper.
+
+  serp-theme list            JSON: the presets, your saved themes, which one matches now, whether undo is possible
+  serp-theme apply ID        switch to a theme (what you had before is kept for undo)
+  serp-theme undo            go back to what you had before the last apply
+  serp-theme save NAME       save what you have now as a theme of your own
+  serp-theme delete ID       remove a theme of your own
+
+Values are written with `serp-settings setmany`, so they land in ~/.config/serp-settings/hypr.ini and apply
+live. Your own themes are kept in ~/.config/serp-settings/themes.json.
+"""
+import json, re, subprocess, sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+HOME = Path.home()
+HERE = Path(__file__).resolve().parent
+SS = SourceFileLoader("serp_settings", str(HERE / "serp-settings")).load_module()
+STORE = SS.CONF / "themes.json"
+
+KEYS = [
+    "look.bar_style", "look.bar_ws", "look.dock_style", "look.hub_style", "look.island_style",
+    "look.launcher_style", "look.lock_style", "look.osd_style", "look.widget_halo",
+    "general.gaps_in", "general.gaps_out", "general.border_size", "decoration.rounding",
+    "decoration.blur.enabled", "decoration.dim_inactive",
+    "motion.window_style", "motion.workspace_style",
+]
+
+
+def P(pid, name, desc, bar, ws, dock, hub, island, launcher, lock, halo, gin, gout, border, rounding, blur, dim, win, wsm):
+    return {"id": pid, "name": name, "desc": desc, "values": {
+        "look.bar_style": bar, "look.bar_ws": ws, "look.dock_style": dock, "look.hub_style": hub,
+        "look.island_style": island, "look.launcher_style": launcher, "look.lock_style": lock, "look.widget_halo": halo,
+        "general.gaps_in": gin, "general.gaps_out": gout, "general.border_size": border, "decoration.rounding": rounding,
+        "decoration.blur.enabled": blur, "decoration.dim_inactive": dim,
+        "motion.window_style": win, "motion.workspace_style": wsm}}
+
+
+PRESETS = [
+    P("serpantinum", "Serpantinum", "The original: the classic bar and dock, the grid menu and a small pill island",
+      "classic", "dots", "classic", "grid", "pill", "prism", "orbit", "auto", 4, 6, 1, 12, True, False, "popin", "slide"),
+    P("glass", "Glass", "Everything floats on tinted glass: a glass slab bar, icons on a glass shelf, a glowing halo island",
+      "glass", "dots", "shelf", "strip", "halo", "prism", "tide", "subtle", 6, 12, 1, 16, True, False, "popin", "slidefade 20%"),
+    P("minimal", "Minimal", "As little as possible: a barely-there rail, just the icons in the dock, no island, small gaps",
+      "rail", "dots", "minimal", "sidebar", "off", "classic", "classic", "off", 2, 4, 1, 6, True, False, "slide", "fade"),
+    P("neon", "Neon", "A heads-up display: glowing accent edges, diamond workspaces, a split island and a fanned card menu",
+      "neon", "numbers", "neon", "deck", "split", "signal", "signal", "strong", 5, 10, 2, 4, True, False, "slide", "slide"),
+    P("ribbon", "Bold", "Loud and solid: a bar in your accent colour, glass tiles in the dock, a bento menu and a notch",
+      "ribbon", "numbers", "tiles", "bento", "notch", "carousel", "expressive", "auto", 6, 10, 2, 18, True, False, "popin", "slidevert"),
+    P("floating", "Floating", "Nothing touches the edges: floating islands for the bar, bubbles in the dock, a ring menu, an orb",
+      "islands", "dots", "bubbles", "ring", "orb", "orbit", "nebula", "subtle", 8, 18, 1, 20, True, False, "popin", "slidefade 20%"),
+    P("zen", "Zen", "Calm and quiet: a soft rail, a shelf dock, the strip menu, other windows dimmed so the one you use stands out",
+      "rail", "numbers", "shelf", "strip", "pill", "prism", "vault", "off", 3, 8, 1, 10, True, True, "gnomed", "fade"),
+]
+
+
+# the on-screen display design for each preset
+OSD = {"serpantinum": "classic", "glass": "ring", "minimal": "line", "neon": "line", "ribbon": "capsule", "floating": "ring", "zen": "capsule"}
+for _p in PRESETS:
+    _p["values"]["look.osd_style"] = OSD[_p["id"]]
+
+
+def current():
+    vals = SS.read_ini()
+    out = {}
+    for k in KEYS:
+        out[k] = vals.get(k, SS.DEFAULTS.get(k))
+    return out
+
+
+def load_store():
+    try:
+        d = json.loads(STORE.read_text())
+        if isinstance(d, dict):
+            d.setdefault("custom", [])
+            return d
+    except (OSError, ValueError):
+        pass
+    return {"custom": [], "undo": None, "last": None}
+
+
+def save_store(d):
+    SS.CONF.mkdir(parents=True, exist_ok=True)
+    STORE.write_text(json.dumps(d, indent=1) + "\n")
+
+
+def same(a, b):
+    if isinstance(a, bool) or isinstance(b, bool):
+        return bool(a) == bool(b)
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) < 1e-6
+    return str(a) == str(b)
+
+
+def matches(values, cur):
+    return all(same(cur.get(k), v) for k, v in values.items() if k in KEYS)
+
+
+def all_themes(store):
+    return PRESETS + [dict(t, custom=True) for t in store.get("custom", [])]
+
+
+def setmany(values):
+    pairs = []
+    for k in KEYS:
+        if k in values:
+            v = values[k]
+            pairs += [k, ("true" if v else "false") if isinstance(v, bool) else str(v)]
+    if pairs:
+        subprocess.run([str(HERE / "serp-settings"), "setmany", *pairs], check=True)
+
+
+def cmd_list():
+    store = load_store()
+    cur = current()
+    match = next((t["id"] for t in all_themes(store) if matches(t["values"], cur)), "")
+    print(json.dumps({"presets": PRESETS, "custom": store.get("custom", []), "current": match,
+                      "undo": bool(store.get("undo")), "last": store.get("last")}))
+
+
+def cmd_apply(tid):
+    store = load_store()
+    t = next((t for t in all_themes(store) if t["id"] == tid), None)
+    if not t:
+        sys.exit(f"no theme called {tid}")
+    store["undo"] = current()
+    store["last"] = tid
+    save_store(store)
+    setmany(t["values"])
+
+
+def cmd_undo():
+    store = load_store()
+    if not store.get("undo"):
+        sys.exit("nothing to undo")
+    prev = store["undo"]
+    store["undo"] = current()
+    store["last"] = None
+    save_store(store)
+    setmany(prev)
+
+
+def cmd_save(name):
+    name = name.strip()[:40]
+    if not name:
+        sys.exit("give the theme a name")
+    store = load_store()
+    tid = "my-" + (re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "theme")
+    store["custom"] = [t for t in store["custom"] if t["id"] != tid]
+    store["custom"].append({"id": tid, "name": name, "desc": "Saved from your own setup", "values": current()})
+    save_store(store)
+    print(tid)
+
+
+def cmd_delete(tid):
+    store = load_store()
+    n = len(store["custom"])
+    store["custom"] = [t for t in store["custom"] if t["id"] != tid]
+    if len(store["custom"]) == n:
+        sys.exit(f"no theme of your own called {tid}")
+    save_store(store)
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help"):
+        print(__doc__); return
+    if a[0] == "list":
+        cmd_list()
+    elif a[0] == "apply" and len(a) == 2:
+        cmd_apply(a[1])
+    elif a[0] == "undo":
+        cmd_undo()
+    elif a[0] == "save" and len(a) >= 2:
+        cmd_save(" ".join(a[1:]))
+    elif a[0] == "delete" and len(a) == 2:
+        cmd_delete(a[1])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

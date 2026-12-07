@@ -1,0 +1,24 @@
+{
+  "name": "notification-centre",
+  "description": "Notification centre (left panel, Super+Shift+N): header with unread/app counts, Do Not Disturb with end time (1 hour / until 08:00 / always, notifications.dndUntil), grouped list, frosted + accent outline + stars. History kept across restarts in ~/.cache/serp-settings/notif-history.json (separate archive model; look.notif_history). Revert: serp-overlay revert notification-centre",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-06 18:38:58",
+  "files": [
+    {
+      "path": "src/quickshell/notifications/NotificationCenter.qml",
+      "action": "modify",
+      "base_sha256": "c43671c6e04c6c4e0345c904fbccba2e1e95c79c113eaa077b6d8e02b83cbb31",
+      "base": "base/src/quickshell/notifications/NotificationCenter.qml",
+      "ours": "files/src/quickshell/notifications/NotificationCenter.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/notifications/NotificationManager.qml",
+      "action": "modify",
+      "base_sha256": "bc6d6100d8fc0ff5b29262d84aea6163a590499ca3f93b107148e8ece784ea5f",
+      "base": "base/src/quickshell/notifications/NotificationManager.qml",
+      "ours": "files/src/quickshell/notifications/NotificationManager.qml",
+      "mode": "644"
+    }
+  ]
+}

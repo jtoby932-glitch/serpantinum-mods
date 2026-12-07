@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""serp-colour [--mode auto|visible] IMAGE: print the wallpaper's accent source colour, as #rrggbb.
+
+auto (Matugen is then seeded with it directly): the strongest hue group, see auto().
+visible (older): chroma-weighted mean of all pixels, used as a hint for Matugen's own candidates.
+
+Matugen's first candidate is the most *common* colour, which in a dark photo is usually the shadows
+(teal-ish blacks). Here every pixel is weighted by how colourful and how lit it is (OKLab chroma² × L),
+so the leaves, sky or subject decide the hue. Serpantinum's Matugen call then picks the candidate
+closest to this (--prefer closest-to-fallback). Cached per file path + mtime in ~/.cache/serp-settings.
+"""
+import sys, os, json, math
+from pathlib import Path
+from PIL import Image
+
+CACHE = Path.home() / ".cache/serp-settings/colour.json"
+# brightness map of the current wallpaper, read by the desktop widgets (readability halo)
+GRID = Path.home() / ".cache/serp-settings/wallpaper-grid.json"
+GW, GH = 32, 18          # cells across / down, for a 16:9 screen; the image is cover-cropped like the wallpaper
+def srgb2lin(c): c/=255; return c/12.92 if c<=0.04045 else ((c+0.055)/1.055)**2.4
+def oklab(r,g,b):
+    r,g,b=srgb2lin(r),srgb2lin(g),srgb2lin(b)
+    l=0.4122214708*r+0.5363325363*g+0.0514459929*b; m=0.2119034982*r+0.6806995451*g+0.1073969566*b; s=0.0883024619*r+0.2817188376*g+0.6299787005*b
+    l,m,s=[x**(1/3) for x in (l,m,s)]
+    return (0.2104542553*l+0.7936177850*m-0.0040720468*s, 1.9779984951*l-2.4285922050*m+0.4505937099*s, 0.0259040371*l+0.7827717662*m-0.8086757660*s)
+def lin2srgb(x): x=max(0,min(1,x)); return round(255*(12.92*x if x<=0.0031308 else 1.055*x**(1/2.4)-0.055))
+def fromoklab(L,a,b):
+    l=(L+0.3963377774*a+0.2158037573*b)**3; m=(L-0.1055613458*a-0.0638541728*b)**3; s=(L-0.0894841775*a-1.2914855480*b)**3
+    return tuple(lin2srgb(v) for v in (4.0767416621*l-3.3077115913*m+0.2309699292*s,-1.2684380046*l+2.6097574011*m-0.3413193965*s,-0.0041960863*l-0.7034186147*m+1.7076147010*s))
+
+def visible(path):
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((256, 256))
+    W = A = B = Lw = 0.0
+    for p in getattr(im, "get_flattened_data", im.getdata)():
+        L, a, b = oklab(*p)
+        C = math.hypot(a, b)
+        w = C * C * L
+        W += w; A += a * w; B += b * w; Lw += L * w
+    if W <= 0:
+        return None
+    return "#%02x%02x%02x" % fromoklab(Lw / W, A / W, B / W)
+
+
+def auto(path, bins=24):
+    """The wallpaper's main colour, without mixing hues.
+
+    Colourful pixels are sorted into hue groups (weighted by chroma² so greys, skin and shadows count for little).
+    Each group is scored by colour strength × sqrt(the share of the image it covers), so a big colourful area wins
+    over a tiny bright speck, and the accent is that group's own average (blue hair + skin is blue, not mauve).
+    None when the image has no real colour."""
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((200, 200))
+    px = list(getattr(im, "get_flattened_data", im.getdata)())
+    n = len(px) or 1
+    H = [[0.0, 0.0, 0.0, 0.0, 0] for _ in range(bins)]      # weight, a·w, b·w, L·w, pixels
+    for p in px:
+        L, a, b = oklab(*p)
+        C = math.hypot(a, b)
+        if C < 0.025 or L < 0.12:
+            continue
+        k = int(((math.degrees(math.atan2(b, a)) + 360) % 360) / (360 / bins)) % bins
+        w = C * C * (0.35 + L)
+        c = H[k]; c[0] += w; c[1] += a * w; c[2] += b * w; c[3] += L * w; c[4] += 1
+    sm = [H[(i - 1) % bins][0] + 2 * H[i][0] + H[(i + 1) % bins][0] for i in range(bins)]
+    best = None
+    for i in range(bins):
+        if sm[i] <= 0 or sm[i] < sm[(i - 1) % bins] or sm[i] <= sm[(i + 1) % bins]:
+            continue
+        idx = [(i + d) % bins for d in (-1, 0, 1)]
+        w = sum(H[j][0] for j in idx)
+        if w <= 0:
+            continue
+        score = w / n * math.sqrt(sum(H[j][4] for j in idx) / n)
+        if best is None or score > best[0]:
+            best = (score, sum(H[j][3] for j in idx) / w, sum(H[j][1] for j in idx) / w, sum(H[j][2] for j in idx) / w)
+    if best is None:
+        return None
+    return "#%02x%02x%02x" % fromoklab(best[1], best[2], best[3])
+
+
+def compute_grid(path):
+    """Average colour (sRGB 0..1) and brightness of each cell of the wallpaper as it fills a 16:9 screen."""
+    im = Image.open(path)
+    im.draft("RGB", (GW * 16, GH * 16))
+    im = im.convert("RGB")
+    w, h = im.size
+    if w / h > 16 / 9:            # wider than the screen: crop the sides
+        nw = round(h * 16 / 9); im = im.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
+    else:                         # taller: crop top and bottom
+        nh = round(w * 9 / 16); im = im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
+    im = im.resize((GW, GH), Image.BOX)
+    px = list(getattr(im, "get_flattened_data", im.getdata)())
+    rgb = [round(c / 255, 3) for p in px for c in p]
+    lum = [round((0.299 * r + 0.587 * g + 0.114 * b) / 255, 3) for r, g, b in px]
+    return {"path": path, "w": GW, "h": GH, "lum": lum, "rgb": rgb}
+
+
+def write_grid(path):
+    try:
+        d = json.loads(GRID.read_text())
+        if d.get("path") == path and "rgb" in d:
+            return
+    except (OSError, ValueError):
+        pass
+    g = compute_grid(path)
+    GRID.parent.mkdir(parents=True, exist_ok=True)
+    tmp = GRID.with_suffix(".tmp")
+    tmp.write_text(json.dumps(g))
+    os.replace(tmp, GRID)
+
+
+def accent_source(p, mode="visible"):
+    """The source colour of the image for this mode, cached by path, mtime and mode."""
+    mode = "auto" if mode == "auto" else "visible"
+    key = f"{p}:{os.stat(p).st_mtime_ns}" + (":auto" if mode == "auto" else "")
+    try:
+        cache = json.loads(CACHE.read_text())
+    except (OSError, ValueError):
+        cache = {}
+    if key not in cache:
+        c = auto(p) if mode == "auto" else visible(p)
+        if not c:
+            return None
+        cache = {k: v for k, v in cache.items() if not k.startswith(p + ":")}
+        cache[key] = c
+        if len(cache) > 200:
+            cache = dict(list(cache.items())[-200:])
+        CACHE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = CACHE.with_suffix(f".tmp{os.getpid()}")
+        tmp.write_text(json.dumps(cache))
+        os.replace(tmp, CACHE)
+    return cache[key]
+
+
+def main():
+    args = [a for a in sys.argv[1:] if a != "--no-grid"]
+    mode = "visible"
+    if len(args) >= 2 and args[0] == "--mode":
+        mode, args = args[1], args[2:]
+    if len(args) != 1:
+        sys.exit("usage: serp-colour [--no-grid] [--mode auto|visible] IMAGE")
+    p = os.path.realpath(args[0])
+    c = accent_source(p, mode)
+    if c:
+        print(c)
+    if "--no-grid" not in sys.argv:   # the grid drives the desktop widgets: only for the applied wallpaper
+        try:
+            write_grid(p)
+        except Exception:
+            pass
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,28 @@
+{
+  "name": "osd-styles",
+  "description": "On-screen display designs (Ring, Capsule, Line): look.osd_style, Settings > On-Screen Display > Look",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 14:12:22",
+  "files": [
+    {
+      "path": "src/quickshell/popouts/Osd.qml",
+      "action": "modify",
+      "base_sha256": "c5672c9b40c510c6189570e4416f49d658827e2d4223fce1b185c8ed309ac863",
+      "base": "base/src/quickshell/popouts/Osd.qml",
+      "ours": "files/src/quickshell/popouts/Osd.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/popouts/osdlook/qmldir",
+      "action": "add",
+      "ours": "files/src/quickshell/popouts/osdlook/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/popouts/osdlook/OsdLook.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/popouts/osdlook/OsdLook.qml",
+      "mode": "644"
+    }
+  ]
+}

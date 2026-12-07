@@ -1,0 +1,16 @@
+{
+  "name": "widget-readability",
+  "description": "Desktop widgets: readability halo, contrast-based against the accent and tinted from the wallpaper colour (shadow around the clock, visualiser, lyrics; dark text over near-white wallpaper; cards and photos only shadowed), strength from look.widget_halo (auto/off/subtle/strong) in ~/.config/serp-settings/hypr.ini; auto reads ~/.cache/serp-settings/wallpaper-grid.json from serp-colour. Revert: serp-overlay revert widget-readability",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 18:32:29",
+  "files": [
+    {
+      "path": "src/quickshell/widgets/Widget.qml",
+      "action": "modify",
+      "base_sha256": "1e727c6b4f032446450017a71e054c9f0863537f6d2e3463791251536d70a9ba",
+      "base": "base/src/quickshell/widgets/Widget.qml",
+      "ours": "files/src/quickshell/widgets/Widget.qml",
+      "mode": "644"
+    }
+  ]
+}

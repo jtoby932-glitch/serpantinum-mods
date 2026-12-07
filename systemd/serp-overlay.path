@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch for Serpantinum switching versions (update or rollback)
+
+[Path]
+# Serpantinum's updater replaces the `current`/`previous` symlinks here with an atomic rename.
+PathChanged=%h/.local/share/serpantinum
+Unit=serp-overlay.service
+
+[Install]
+WantedBy=default.target

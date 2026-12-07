@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""serp-overlay: keep local patches on Serpantinum across its auto-updates.
+
+Serpantinum installs each release into ~/.local/share/serpantinum/versions/<ver>-<commit>/
+and flips the `current` symlink. Anything patched into the old tree is left behind.
+An overlay records, per file, the upstream bytes it was made against (base) and our
+bytes (ours). `apply` puts ours into the current tree:
+
+  modify  tree == ours            -> already applied
+          tree == base            -> replace with ours
+          tree == new upstream    -> 3-way merge (git merge-file); clean -> write, else refuse
+          anything else           -> local drift, refuse (run `capture` to adopt it)
+  add     missing                 -> write ours
+          tree == ours            -> already applied
+          anything else           -> refuse
+
+Overlays are applied in name order and may stack: a later overlay can modify a file an
+earlier one changed (capture it with --base-dir holding the earlier overlay's result).
+Reverting the later overlay restores that base, so the earlier overlay stays in place.
+
+An overlay is applied all-or-nothing. Files are always replaced with an atomic
+rename: tree files are hardlinks into Serpantinum's object store and must never
+be written in place.
+
+Usage:
+  serp-overlay status  [--tree DIR]
+  serp-overlay apply   [--tree DIR] [--notify] [NAME...]
+  serp-overlay revert  NAME [--tree DIR]
+  serp-overlay capture NAME --description TEXT [--modify PATH...] [--add PATH...]
+  serp-overlay list
+"""
+import argparse, fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, time
+from pathlib import Path
+
+HOME = Path.home()
+SERP = HOME / ".local/share/serpantinum"
+OVERLAYS = Path(os.environ.get("SERP_OVERLAY_DIR") or Path(__file__).resolve().parent / "overlays")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "serp-overlay"
+LOG = STATE / "log"
+
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def log(msg: str) -> None:
+    STATE.mkdir(parents=True, exist_ok=True)
+    with LOG.open("a") as f:
+        f.write(time.strftime("%F %T ") + msg + "\n")
+
+
+def notify(title: str, body: str) -> None:
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "serp-overlay", title, body], check=False)
+
+
+def tree_dir(arg) -> Path:
+    t = Path(arg).expanduser() if arg else (SERP / "current")
+    t = t.resolve()
+    if not (t / ".manifest.json").is_file():
+        sys.exit(f"serp-overlay: {t} is not a Serpantinum version tree (no .manifest.json)")
+    return t
+
+
+def manifest(tree: Path) -> dict:
+    return json.loads((tree / ".manifest.json").read_text())["files"]
+
+
+def upstream_bytes(tree: Path, rel: str):
+    """The pristine upstream bytes of rel for this tree, from Serpantinum's object store."""
+    entry = manifest(tree).get(rel)
+    if not entry:
+        return None, None
+    obj = SERP / "objects" / f"{entry['sha256']}-{entry['mode']}"
+    return (obj.read_bytes() if obj.is_file() else None), entry["sha256"]
+
+
+def atomic_write(path: Path, data: bytes, mode: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".serp-overlay")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)  # new inode: never touches the hardlinked object
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def load(name: str) -> dict:
+    d = OVERLAYS / name
+    spec = json.loads((d / "overlay.json").read_text())
+    spec["_dir"] = d
+    return spec
+
+
+def all_overlays():
+    if not OVERLAYS.is_dir():
+        return []
+    return sorted(p.name for p in OVERLAYS.iterdir() if (p / "overlay.json").is_file())
+
+
+def merge3(current: bytes, base: bytes, ours: bytes):
+    with tempfile.TemporaryDirectory() as tmp:
+        c, b, o = (Path(tmp) / n for n in ("upstream", "base", "ours"))
+        c.write_bytes(current); b.write_bytes(base); o.write_bytes(ours)
+        r = subprocess.run(["git", "merge-file", "-p", str(c), str(b), str(o)], capture_output=True)
+        return r.returncode == 0, r.stdout
+
+
+def later_results(name: str):
+    """path -> set of bytes that overlays stacked after `name` produce for that path."""
+    out = {}
+    for other in all_overlays():
+        if other <= name:
+            continue
+        spec = load(other)
+        for f in spec["files"]:
+            out.setdefault(f["path"], set()).add((spec["_dir"] / f["ours"]).read_bytes())
+    return out
+
+
+def plan(spec: dict, tree: Path, stacked=frozenset()):
+    """Return (steps, problems). steps: list of (state, path, bytes|None, mode).
+    stacked: paths an earlier overlay changed in this same run; those may be 3-way merged too.
+    A file already holding the result of an overlay stacked later counts as applied."""
+    later = later_results(spec.get("name") or spec["_dir"].name)
+    steps, problems = [], []
+    for f in spec["files"]:
+        target = tree / f["path"]
+        ours = (spec["_dir"] / f["ours"]).read_bytes()
+        mode = int(f.get("mode", "644"), 8)
+        have = target.read_bytes() if target.is_file() else None
+        if f["action"] == "add":
+            if have is None:
+                steps.append(("write", f["path"], ours, mode))
+            elif have == ours:
+                steps.append(("ok", f["path"], None, mode))
+            else:
+                problems.append(f"{f['path']}: exists with different content (local edit or upstream added it)")
+        elif f["action"] == "modify":
+            base = (spec["_dir"] / f["base"]).read_bytes()
+            if have is None:
+                problems.append(f"{f['path']}: missing from this release (upstream moved or removed it)")
+            elif have == ours or have in later.get(f["path"], ()):
+                steps.append(("ok", f["path"], None, mode))
+            elif have == base:
+                steps.append(("write", f["path"], ours, mode))
+            else:
+                up, up_sha = upstream_bytes(tree, f["path"])
+                if (up is not None and sha(have) == up_sha) or f["path"] in stacked:
+                    clean, merged = merge3(have, base, ours)
+                    if clean:
+                        steps.append(("merge", f["path"], merged, mode))
+                    else:
+                        problems.append(f"{f['path']}: upstream changed it and the 3-way merge conflicts")
+                else:
+                    problems.append(f"{f['path']}: has local edits not recorded in the overlay (run capture to adopt them)")
+        else:
+            problems.append(f"{f['path']}: unknown action {f['action']}")
+    return steps, problems
+
+
+def lock():
+    STATE.mkdir(parents=True, exist_ok=True)
+    fh = (STATE / "lock").open("a")
+    fcntl.flock(fh, fcntl.LOCK_EX)
+    return fh
+
+
+def cmd_status(a):
+    tree = tree_dir(a.tree)
+    print(f"tree: {tree}")
+    touched = set()
+    for name in all_overlays():
+        spec = load(name)
+        steps, problems = plan(spec, tree, frozenset(touched))
+        touched.update(f["path"] for f in spec["files"])
+        states = {s[0] for s in steps}
+        if problems:
+            status = "CONFLICT"
+        elif states <= {"ok"}:
+            status = "applied"
+        else:
+            status = "pending (" + ", ".join(sorted(states - {"ok"})) + ")"
+        print(f"  {name:28} {status}")
+        for s in steps:
+            if s[0] != "ok":
+                print(f"      {s[0]:6} {s[1]}")
+        for p in problems:
+            print(f"      !!     {p}")
+
+
+def cmd_apply(a):
+    tree = tree_dir(a.tree)
+    names = a.names or all_overlays()
+    _l = lock()
+    changed, failed, merged = [], [], []
+    touched = set()
+    for name in sorted(names):
+        spec = load(name)
+        steps, problems = plan(spec, tree, frozenset(touched))
+        if problems:
+            failed.append(name)
+            log(f"apply {name} on {tree.name}: REFUSED: " + "; ".join(problems))
+            print(f"{name}: refused\n  " + "\n  ".join(problems), file=sys.stderr)
+            continue
+        touched.update(f["path"] for f in spec["files"])
+        todo = [s for s in steps if s[0] != "ok"]
+        for state, rel, data, mode in todo:
+            atomic_write(tree / rel, data, mode)
+            if state == "merge":
+                merged.append(f"{name}:{rel}")
+        if todo:
+            changed.append(name)
+            log(f"apply {name} on {tree.name}: " + ", ".join(f"{s[0]} {s[1]}" for s in todo))
+            print(f"{name}: applied ({len(todo)} file(s))")
+        else:
+            print(f"{name}: already applied")
+    if a.notify and failed:
+        notify("Serpantinum overlay needs attention",
+               "Not re-applied after update: " + ", ".join(failed) + ". Run: serp-overlay status")
+    elif a.notify and merged:
+        notify("Serpantinum overlays merged", "Merged with a new upstream version: " + ", ".join(merged)
+               + ". Check that the patched settings pages still look right.")
+    elif a.notify and changed:
+        notify("Serpantinum overlays re-applied", ", ".join(changed) + f" → {tree.name}")
+    return 1 if failed else 0
+
+
+def cmd_revert(a):
+    tree = tree_dir(a.tree)
+    spec = load(a.name)
+    _l = lock()
+    ops = []
+    for f in spec["files"]:
+        target = tree / f["path"]
+        ours = (spec["_dir"] / f["ours"]).read_bytes()
+        have = target.read_bytes() if target.is_file() else None
+        if have is None:
+            continue
+        if have != ours:
+            sys.exit(f"{f['path']}: differs from the overlay (merged or edited); revert by hand. Nothing changed.")
+        ops.append(f)
+    for f in ops:
+        target = tree / f["path"]
+        if f["action"] == "add":
+            target.unlink()
+            d = target.parent
+            while d != tree and d.is_dir() and not any(d.iterdir()):
+                d.rmdir()          # folders the overlay created and that are now empty
+                d = d.parent
+        else:
+            atomic_write(target, (spec["_dir"] / f["base"]).read_bytes(), int(f.get("mode", "644"), 8))
+    log(f"revert {a.name} on {tree.name}")
+    print(f"{a.name}: reverted in {tree.name}")
+
+
+def cmd_capture(a):
+    tree = tree_dir(a.tree)
+    d = OVERLAYS / a.name
+    files = []
+    staging = Path(tempfile.mkdtemp(prefix=f".{a.name}.", dir=OVERLAYS if OVERLAYS.is_dir() else None))
+    for rel in a.modify or []:
+        up, up_sha = upstream_bytes(tree, rel)
+        if a.base_dir:
+            src = Path(a.base_dir).expanduser() / rel
+            if not src.is_file():
+                sys.exit(f"{rel}: not in --base-dir {a.base_dir}")
+            up = src.read_bytes()
+            up_sha = sha(up)
+        if up is None:
+            sys.exit(f"{rel}: no pristine upstream copy in the object store")
+        cur = (tree / rel).read_bytes()
+        if cur == up:
+            sys.exit(f"{rel}: identical to upstream; nothing to capture")
+        for kind, data in (("base", up), ("files", cur)):
+            p = staging / kind / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(data)
+        mode = manifest(tree)[rel]["mode"]
+        files.append({"path": rel, "action": "modify", "base_sha256": up_sha,
+                      "base": f"base/{rel}", "ours": f"files/{rel}", "mode": mode})
+    for rel in a.add or []:
+        if rel in manifest(tree):
+            sys.exit(f"{rel}: is an upstream file; use --modify")
+        p = staging / "files" / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes((tree / rel).read_bytes())
+        mode = "755" if os.access(tree / rel, os.X_OK) else "644"
+        files.append({"path": rel, "action": "add", "ours": f"files/{rel}", "mode": mode})
+    spec = {"name": a.name, "description": a.description, "captured_from": tree.name,
+            "captured_at": time.strftime("%F %T"), "files": files}
+    (staging / "overlay.json").write_text(json.dumps(spec, indent=2) + "\n")
+    if d.exists():
+        shutil.rmtree(d)
+    staging.rename(d)
+    log(f"capture {a.name} from {tree.name}: {len(files)} file(s)")
+    print(f"captured {a.name}: {len(files)} file(s) → {d}")
+
+
+def cmd_list(_a):
+    for name in all_overlays():
+        spec = load(name)
+        print(f"{name:28} {len(spec['files'])} file(s)  {spec.get('description','')}")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="serp-overlay", description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("status"); s.add_argument("--tree"); s.set_defaults(fn=cmd_status)
+    s = sub.add_parser("apply"); s.add_argument("--tree"); s.add_argument("--notify", action="store_true")
+    s.add_argument("names", nargs="*"); s.set_defaults(fn=cmd_apply)
+    s = sub.add_parser("revert"); s.add_argument("name"); s.add_argument("--tree"); s.set_defaults(fn=cmd_revert)
+    s = sub.add_parser("capture"); s.add_argument("name"); s.add_argument("--tree")
+    s.add_argument("--description", default=""); s.add_argument("--modify", nargs="*"); s.add_argument("--add", nargs="*")
+    s.add_argument("--base-dir", help="read the 'before' copy of each --modify file from here instead of the upstream store")
+    s.set_defaults(fn=cmd_capture)
+    s = sub.add_parser("list"); s.set_defaults(fn=cmd_list)
+    a = ap.parse_args()
+    sys.exit(a.fn(a) or 0)
+
+
+if __name__ == "__main__":
+    main()

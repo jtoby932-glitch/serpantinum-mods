@@ -1,0 +1,24 @@
+{
+  "name": "music-panel",
+  "description": "Music panel: the Dynamic EQ notice is a badge with a live mini equaliser and a hint, not bare text over the bars",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 19:54:35",
+  "files": [
+    {
+      "path": "src/quickshell/media/MusicEqView.qml",
+      "action": "modify",
+      "base_sha256": "58a069d898efeb656e55d1d6983413bde7efb552ce560fc42b5e7a5be2245f86",
+      "base": "base/src/quickshell/media/MusicEqView.qml",
+      "ours": "files/src/quickshell/media/MusicEqView.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/media/MusicPlayerState.qml",
+      "action": "modify",
+      "base_sha256": "5cb524cac1390b7d313883c7b3db66d33bd810f0c70e774354400ec616331cad",
+      "base": "base/src/quickshell/media/MusicPlayerState.qml",
+      "ours": "files/src/quickshell/media/MusicPlayerState.qml",
+      "mode": "644"
+    }
+  ]
+}

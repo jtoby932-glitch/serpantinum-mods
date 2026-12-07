@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""serp-border-sync: keep Hyprland's window border in Serpantinum's live accent colour.
+
+Serpantinum rewrites ~/.local/state/serpantinum/qs_colors.json on every wallpaper/palette change.
+config/serpantinum-look.lua reads it on each config load; this re-applies it live in between.
+Started from config/autostart.lua (Serpantinum session only). One copy per Hyprland instance;
+exits when Hyprland does. Checks the file's mtime every 1.5 s (a stat call, no measurable cost).
+"""
+import fcntl, json, os, subprocess, sys, time
+from pathlib import Path
+
+SIG = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+RUNTIME = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
+COLORS = Path.home() / ".local/state/serpantinum/qs_colors.json"
+
+
+def apply():
+    try:
+        c = json.loads(COLORS.read_text())
+    except (OSError, ValueError):
+        return
+    accent = str(c.get("blue", "#adc6ff")).lstrip("#")[:6]
+    quiet = str(c.get("surface2", "#33353a")).lstrip("#")[:6]
+    lua = ('hl.config({ general = { col = { active_border = "rgba(%scc)", inactive_border = "rgba(%s55)" } } })'
+           % (accent, quiet))
+    subprocess.run(["hyprctl", "eval", lua], capture_output=True, timeout=5)
+
+
+def main():
+    if not SIG:
+        sys.exit("serp-border-sync: not running inside Hyprland")
+    lock = open(RUNTIME / f"serp-border-sync-{SIG}.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return
+    sock = RUNTIME / "hypr" / SIG / ".socket.sock"
+    last = None
+    while sock.exists():
+        try:
+            m = COLORS.stat().st_mtime_ns
+        except OSError:
+            m = None
+        if m is not None and m != last:
+            if last is not None:
+                time.sleep(0.3)  # let the writer finish
+                apply()
+            last = m
+        time.sleep(1.5)
+
+
+if __name__ == "__main__":
+    main()

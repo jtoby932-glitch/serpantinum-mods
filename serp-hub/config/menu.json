@@ -1,0 +1,17 @@
+{
+  "_help": "Tiles for the Super menu. Edit label/icon/cmd freely; it is re-read every time the menu opens. icon = a Nerd Font glyph. action can be 'display' or 'power'. check = true shows a notification if the command fails.",
+  "items": [
+    { "icon": "", "label": "Apps", "cmd": "serpantinum msg toggle launcher", "check": true },
+    { "icon": "", "label": "Display", "action": "display" },
+    { "icon": "", "label": "Wallpapers", "cmd": "serpantinum msg toggle wallpaper", "check": true },
+    { "icon": "", "label": "Settings", "cmd": "serpantinum settings", "check": true },
+    { "icon": "", "label": "Terminal", "cmd": "kitty" },
+    { "icon": "", "label": "Files", "cmd": "exec xdg-open \"$HOME\"" },
+    { "icon": "", "label": "Browser", "cmd": "command -v firefox >/dev/null && exec firefox || exec xdg-open https://" },
+    { "icon": "", "label": "Screenshot", "cmd": "sleep 0.3; grim -g \"$(slurp)\" - | wl-copy && notify-send 'Screenshot' 'Copied to clipboard'" },
+    { "icon": "", "label": "Music", "cmd": "serpantinum msg toggle music", "check": true },
+    { "icon": "", "label": "Lock", "cmd": "loginctl lock-session" },
+    { "icon": "", "label": "Reload shell", "cmd": "serpantinum reload", "check": true },
+    { "icon": "", "label": "Power", "action": "power" }
+  ]
+}

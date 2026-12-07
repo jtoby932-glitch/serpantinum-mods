@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""serp-dropterm: the drop-down terminal (Settings > Desktop > Drop-down terminal).
+
+The terminal lives on a hidden Hyprland workspace (special:dropterm) and keeps running while hidden.
+The key (look.dropterm_key) runs `serp-dropterm toggle`: the first press starts it, later presses
+slide it in and out. Size, place and look come from ~/.config/serp-settings/hypr.ini:
+
+  look.dropterm_height   height in % of the free screen (30-90)
+  look.dropterm_width    width in % (40-100)
+  look.dropterm_pos      top | centre | bottom
+  look.dropterm_opacity  background opacity of a new terminal (1.0, 0.92, 0.85, 0.75)
+  look.dropterm_app      kitty | alacritty
+
+usage: serp-dropterm [toggle|show|hide|apply|restart|status]
+  apply    re-place the terminal if it is showing (after a settings change)
+  restart  close it, so the next press starts a fresh one with the new look
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+
+CLASS = "serp-dropterm"
+WS = "dropterm"
+INI = os.path.expanduser("~/.config/serp-settings/hypr.ini")
+GAP = 10
+
+
+def hc(*args):
+    try:
+        return subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def hj(what):
+    try:
+        return json.loads(hc(what, "-j") or "[]")
+    except ValueError:
+        return []
+
+
+def dispatch(lua):
+    hc("dispatch", lua)
+
+
+def setting(key, default):
+    try:
+        with open(INI) as f:
+            for line in f:
+                if line.startswith(f"look.{key}="):
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return default
+
+
+def num(key, default, lo, hi):
+    try:
+        v = float(setting(key, default))
+    except ValueError:
+        v = float(default)
+    return max(lo, min(hi, v))
+
+
+def term():
+    return next((c for c in hj("clients") if c.get("class") == CLASS), None)
+
+
+def monitor():
+    mons = hj("monitors")
+    return next((m for m in mons if m.get("focused")), mons[0] if mons else None)
+
+
+def geometry(m):
+    """size and place in the monitor's free area (beside the bar and dock), in layout pixels."""
+    scale = m.get("scale") or 1
+    l, t, r, b = (m.get("reserved") or [0, 0, 0, 0])[:4]
+    fw = m["width"] / scale - l - r
+    fh = m["height"] / scale - t - b
+    w = round(fw * num("dropterm_width", 80, 40, 100) / 100) - (2 * GAP if num("dropterm_width", 80, 40, 100) >= 100 else 0)
+    h = round(fh * num("dropterm_height", 50, 30, 90) / 100)
+    x = round(m["x"] + l + (fw - w) / 2)
+    pos = setting("dropterm_pos", "top")
+    if pos == "bottom":
+        y = round(m["y"] + t + fh - h - GAP)
+    elif pos == "centre":
+        y = round(m["y"] + t + (fh - h) / 2)
+    else:
+        # clear of the island when it sits at the top of the screen
+        island = setting("island_style", "off") != "off"
+        y = round(m["y"] + t + (GAP + 52 if island else GAP))
+    return w, h, x, y
+
+
+def showing(m):
+    return ((m or {}).get("specialWorkspace") or {}).get("name") == f"special:{WS}"
+
+
+def place(c, m):
+    w, h, x, y = geometry(m)
+    a = c["address"]
+    dispatch(f'hl.dsp.window.resize({{ x = {w}, y = {h}, window = "address:{a}" }})')
+    dispatch(f'hl.dsp.window.move({{ x = {x}, y = {y}, window = "address:{a}" }})')
+
+
+def start(m):
+    mark()
+    w, h, x, y = geometry(m)
+    app = setting("dropterm_app", "kitty")
+    op = num("dropterm_opacity", 0.92, 0.5, 1.0)
+    if app == "alacritty":
+        cmd = f"alacritty --class {CLASS} -o window.opacity={op}"
+    else:
+        # options on the command line only: kitty.conf stays as it is
+        cmd = f"kitty --class {CLASS} -o background_opacity={op} -o confirm_os_window_close=0"
+    dispatch(f'hl.dsp.exec_cmd("{cmd}", {{ workspace = "special:{WS}", float = true, size = "{w} {h}", move = "{x} {y}" }})')
+    for _ in range(40):              # wait for it, then make sure it is in front
+        time.sleep(0.05)
+        c = term()
+        if c:
+            mm = monitor()
+            if not showing(mm):
+                dispatch(f'hl.dsp.workspace.toggle_special("{WS}")')
+            place(c, mm)
+            dispatch(f'hl.dsp.focus({{ window = "address:{c["address"]}" }})')
+            return
+
+
+def mark():
+    # tells serp-hub's guard that this opening was asked for (see DroptermGuard.qml): Hyprland
+    # otherwise reopens the hidden terminal when a keyboard panel closes and hands focus back to it
+    try:
+        with open(f"/run/user/{os.getuid()}/serp-dropterm.want", "w") as f:
+            f.write(str(int(time.time() * 1000)))
+    except OSError:
+        pass
+
+
+def show(c, m):
+    mark()
+    if not showing(m):
+        dispatch(f'hl.dsp.workspace.toggle_special("{WS}")')
+    place(c, m)
+    dispatch(f'hl.dsp.focus({{ window = "address:{c["address"]}" }})')
+
+
+def hide(m):
+    if showing(m):
+        dispatch(f'hl.dsp.workspace.toggle_special("{WS}")')
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "toggle"
+    m = monitor()
+    if not m:
+        return
+    c = term()
+    if cmd == "status":
+        print("showing" if c and showing(m) else ("hidden" if c else "not running"))
+    elif cmd == "hide":
+        hide(m)
+    elif cmd == "apply":
+        if c and showing(m):
+            place(c, m)
+    elif cmd == "restart":
+        if c:
+            hide(m)
+            dispatch(f'hl.dsp.window.close({{ window = "address:{c["address"]}" }})')
+    elif cmd == "show":
+        show(c, m) if c else start(m)
+    else:
+        if not c:
+            start(m)
+        elif showing(m):
+            hide(m)
+        else:
+            show(c, m)
+
+
+if __name__ == "__main__":
+    main()

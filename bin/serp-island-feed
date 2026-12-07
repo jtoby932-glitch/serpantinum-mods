@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""serp-island-feed: what the island's live activities show, as one JSON line on stdout per change.
+
+Started by island/Island.qml and stopped with it (it also exits when the shell goes away).
+Every 1.5 s it looks at:
+
+  rec    screen recorders running (gpu-screen-recorder, wf-recorder, wl-screenrec, kooha), with pid and start
+  share  whether something is capturing the screen (Hyprland's screencast event: Discord, OBS, browsers)
+  mic    the app recording from a real microphone (monitor sources such as SignalRGB's are ignored),
+         whether it is a call app, since when, and whether the default mic is muted
+  dl     downloads in progress in the Downloads folder (*.part, *.crdownload): name, size, speed
+  done   downloads that just finished (sent once)
+  game   a running game: a Steam game (reaper ... AppId=N, name from its appmanifest) or a game window
+         (class steam_app_N or gamescope)
+
+Nothing leaves the machine; it only reads /proc, pactl, hyprctl and file sizes.
+"""
+import ctypes
+import json
+import os
+import re
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+POLL = 1.5
+RECORDERS = {"gpu-screen-reco": "gpu-screen-recorder", "wf-recorder": "wf-recorder",
+             "wl-screenrec": "wl-screenrec", "kooha": "kooha"}
+CALL_APPS = {"discord": "Discord", "vesktop": "Discord", "webcord": "Discord", "legcord": "Discord",
+             "armcord": "Discord", "teams": "Teams", "teams-for-linux": "Teams", "zoom": "Zoom",
+             "slack": "Slack", "signal": "Signal", "telegram-desktop": "Telegram", "skype": "Skype",
+             "element": "Element", "whatsapp": "WhatsApp", "mumble": "Mumble", "teamspeak": "TeamSpeak"}
+PARTIAL = (".part", ".crdownload", ".download", ".partial")
+
+state = {"share": False}
+SHARE_MIN = 3   # seconds a screencast must last to count as sharing
+lock = threading.Lock()
+
+
+def die_with_parent():
+    try:
+        ctypes.CDLL("libc.so.6").prctl(1, signal.SIGTERM)   # PR_SET_PDEATHSIG
+    except OSError:
+        pass
+
+
+def run(*args, timeout=3):
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def boot_time():
+    for line in open("/proc/stat"):
+        if line.startswith("btime"):
+            return int(line.split()[1])
+    return 0
+
+
+BTIME = boot_time()
+HZ = os.sysconf("SC_CLK_TCK")
+
+
+def proc_start(pid):
+    try:
+        raw = Path(f"/proc/{pid}/stat").read_text()
+        fields = raw[raw.rindex(")") + 2:].split()
+        return BTIME + int(fields[19]) / HZ
+    except (OSError, ValueError, IndexError):
+        return time.time()
+
+
+def processes():
+    out = []
+    uid = os.getuid()
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            if os.stat(f"/proc/{d}").st_uid != uid:
+                continue
+            comm = Path(f"/proc/{d}/comm").read_text().strip()
+            out.append((int(d), comm))
+        except OSError:
+            continue
+    return out
+
+
+def cmdline(pid):
+    try:
+        return Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
+    except OSError:
+        return []
+
+
+def recorders(procs):
+    recs = []
+    for pid, comm in procs:
+        if comm in RECORDERS:
+            args = [a.decode(errors="replace") for a in cmdline(pid)]
+            kind = "replay" if "-r" in args else "record"
+            recs.append({"pid": pid, "app": RECORDERS[comm], "kind": kind, "since": int(proc_start(pid))})
+    return recs
+
+
+def mic():
+    try:
+        sources = json.loads(run("pactl", "-f", "json", "list", "sources") or "[]")
+        outs = json.loads(run("pactl", "-f", "json", "list", "source-outputs") or "[]")
+    except ValueError:
+        return None
+    real = {s["index"] for s in sources if not s.get("monitor_source") and not s["name"].endswith(".monitor")}
+    for o in outs:
+        if o.get("source") not in real or o.get("corked"):
+            continue
+        p = o.get("properties", {})
+        binary = (p.get("application.process.binary") or "").lower()
+        name = p.get("application.name") or binary or "An app"
+        key = next((k for k in CALL_APPS if k in binary or k in name.lower()), None)
+        muted = run("pactl", "get-source-mute", "@DEFAULT_SOURCE@").strip().endswith("yes")
+        return {"app": CALL_APPS[key] if key else name.replace("PipeWire ALSA ", "").strip("[] "),
+                "call": bool(key), "muted": muted, "id": o.get("index")}
+    return None
+
+
+DL_DIR = Path(run("xdg-user-dir", "DOWNLOAD").strip() or Path.home() / "Downloads")
+dl_prev = {}     # path -> (size, time)
+
+
+def downloads():
+    global dl_prev
+    now = time.time()
+    cur, done = {}, []
+    try:
+        entries = list(os.scandir(DL_DIR))
+    except OSError:
+        entries = []
+    for e in entries:
+        if e.is_file() and e.name.endswith(PARTIAL):
+            try:
+                cur[e.path] = (e.stat().st_size, now)
+            except OSError:
+                pass
+    dl = []
+    for path, (size, t) in cur.items():
+        psize, pt = dl_prev.get(path, (size, t))
+        speed = (size - psize) / (t - pt) if t > pt else 0
+        base = os.path.basename(path)
+        for suf in PARTIAL:
+            if base.endswith(suf):
+                base = base[: -len(suf)]
+        if base.startswith("Unconfirmed "):
+            base = "a download"
+        dl.append({"name": base, "size": size, "speed": max(0, int(speed))})
+    for path in dl_prev:
+        if path not in cur:
+            base = os.path.basename(path)
+            for suf in PARTIAL:
+                if base.endswith(suf):
+                    base = base[: -len(suf)]
+            final = DL_DIR / base
+            if final.is_file() and final.stat().st_size > 0:
+                done.append({"name": base, "size": final.stat().st_size, "path": str(final)})
+    dl_prev = cur
+    return dl, done
+
+
+def steam_name(appid):
+    roots = [Path.home() / ".local/share/Steam", Path.home() / ".steam/steam"]
+    libs = []
+    for r in roots:
+        vdf = r / "steamapps/libraryfolders.vdf"
+        if vdf.is_file():
+            libs += [Path(m) for m in re.findall(r'"path"\s+"([^"]+)"', vdf.read_text(errors="replace"))]
+        libs.append(r)
+    for lib in libs:
+        f = lib / f"steamapps/appmanifest_{appid}.acf"
+        if f.is_file():
+            m = re.search(r'"name"\s+"([^"]+)"', f.read_text(errors="replace"))
+            if m:
+                return m.group(1)
+    return None
+
+
+game_since = {}
+
+
+def game(procs):
+    for pid, comm in procs:
+        if comm != "reaper":
+            continue
+        args = [a.decode(errors="replace") for a in cmdline(pid)]
+        m = next((re.match(r"AppId=(\d+)", a) for a in args if a.startswith("AppId=")), None)
+        if m and "SteamLaunch" in args:
+            appid = m.group(1)
+            if appid in ("228980", "431960"):   # Steamworks redistributables; Wallpaper Engine is not a game
+                continue
+            name = steam_name(appid) or "a Steam game"
+            if re.match(r"(Proton|Steam Linux Runtime|Steamworks)", name):   # tools Steam runs, not games
+                continue
+            return {"name": name, "since": int(proc_start(pid)), "id": appid}
+    try:
+        clients = json.loads(run("hyprctl", "clients", "-j") or "[]")
+    except ValueError:
+        clients = []
+    for c in clients:
+        cls = c.get("class") or ""
+        if cls.startswith("steam_app_") or cls == "gamescope" or c.get("contentType") == "game":
+            key = cls or c.get("address")
+            game_since.setdefault(key, int(time.time()))
+            return {"name": c.get("title") or "a game", "since": game_since[key], "id": key}
+    return None
+
+
+def screencast_listener():
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")
+    rt = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    if not sig:
+        return
+    path = f"{rt}/hypr/{sig}/.socket2.sock"
+    while True:
+        try:
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.connect(path)
+            buf = b""
+            while True:
+                chunk = s.recv(4096)
+                if not chunk:
+                    break
+                buf += chunk
+                while b"\n" in buf:
+                    line, buf = buf.split(b"\n", 1)
+                    if line.startswith(b"screencast>>"):
+                        on = line[12:].split(b",")[0] == b"1"
+                        with lock:
+                            state["share"] = on
+                            state["share_since"] = int(time.time()) if on else 0
+        except OSError:
+            pass
+        time.sleep(3)
+
+
+def main():
+    die_with_parent()
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+    threading.Thread(target=screencast_listener, daemon=True).start()
+    last = None
+    mic_since = {}
+    while True:
+        procs = processes()
+        m = mic()
+        if m:
+            k = (m["app"], m["id"])
+            mic_since = {k: mic_since.get(k, int(time.time()))}
+            m["since"] = mic_since[k]
+        else:
+            mic_since = {}
+        dl, done = downloads()
+        with lock:
+            share, share_since = state["share"], state.get("share_since", 0)
+        # a screenshot (grim, the screenshot tool) is a screencast that lasts a moment: only call it sharing once
+        # it has gone on for a few seconds
+        if share and time.time() - share_since < SHARE_MIN:
+            share, share_since = False, 0
+        out = {"rec": recorders(procs), "share": share, "share_since": share_since, "mic": m,
+               "dl": dl, "game": game(procs), "dir": str(DL_DIR)}
+        line = json.dumps(out, sort_keys=True)
+        if done or line != last:
+            out["done"] = done
+            try:
+                print(json.dumps(out), flush=True)
+            except BrokenPipeError:
+                return
+            last = line
+        time.sleep(POLL)
+
+
+if __name__ == "__main__":
+    main()

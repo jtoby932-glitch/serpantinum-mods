@@ -1,0 +1,128 @@
+{
+  "name": "lock-orbit",
+  "description": "Orbit lock screen (Super+L): new default look with typed-character beads on a ring, music, weather, power; classic stays selectable; falls back to classic if it ever fails to load; preview via `ipc call lockpreview open`. Options in Settings > Display > Lock screen look. Revert: serp-overlay revert lock-orbit Plus animated styles Vault, Shatter, Tide, Expressive, Signal, Nebula (LockKit base; shaders/*.qsb built with qsb).",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 00:22:58",
+  "files": [
+    {
+      "path": "src/quickshell/lock/Lock.qml",
+      "action": "modify",
+      "base_sha256": "9360ef0bc5aacdf3061dee3462f16707b1c3b7c1e67d7f48107d4b4e93613a4d",
+      "base": "base/src/quickshell/lock/Lock.qml",
+      "ours": "files/src/quickshell/lock/Lock.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/LockSurface.qml",
+      "action": "modify",
+      "base_sha256": "e270838d8725b47957c3c294344fab6e2bf54344634e76c51c9e746ff442463c",
+      "base": "base/src/quickshell/lock/LockSurface.qml",
+      "ours": "files/src/quickshell/lock/LockSurface.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/qmldir",
+      "action": "modify",
+      "base_sha256": "7dfdaa8a57ec0cc00ea0a76f9c8dad44ec9f57c33c5d6c0ffda03c8778c6a57f",
+      "base": "base/src/quickshell/lock/qmldir",
+      "ours": "files/src/quickshell/lock/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/OrbitLock.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/OrbitLock.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/LockContent.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/LockContent.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/LockPreview.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/LockPreview.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/LockKit.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/LockKit.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/LockKitPower.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/LockKitPower.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/LockKitMedia.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/LockKitMedia.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/VaultLock.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/VaultLock.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/ShatterLock.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/ShatterLock.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/TideLock.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/TideLock.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/ExpressiveLock.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/ExpressiveLock.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/SignalLock.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/SignalLock.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/NebulaLock.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/NebulaLock.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/shaders/tide.frag",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/shaders/tide.frag",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/shaders/tide.frag.qsb",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/shaders/tide.frag.qsb",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/shaders/crt.frag",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/shaders/crt.frag",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/lock/shaders/crt.frag.qsb",
+      "action": "add",
+      "ours": "files/src/quickshell/lock/shaders/crt.frag.qsb",
+      "mode": "644"
+    }
+  ]
+}

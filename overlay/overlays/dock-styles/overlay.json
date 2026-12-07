@@ -1,0 +1,40 @@
+{
+  "name": "dock-styles",
+  "description": "Dock looks (Shelf, Bubbles, Minimal) chosen in Settings > Dock > Look via look.dock_style; only drawing changes, classic is default",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 19:33:56",
+  "files": [
+    {
+      "path": "src/quickshell/dock/DockWindowState.qml",
+      "action": "modify",
+      "base_sha256": "67cebb460bbb5efc28467af327db1d42fef99fb9de9b8161147aecca188bb73f",
+      "base": "base/src/quickshell/dock/DockWindowState.qml",
+      "ours": "files/src/quickshell/dock/DockWindowState.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/dock/DockItemButton.qml",
+      "action": "modify",
+      "base_sha256": "db10f669ed902e235331f0427b86022037e54ea9affbec6afbe46bcd86e06a43",
+      "base": "base/src/quickshell/dock/DockItemButton.qml",
+      "ours": "files/src/quickshell/dock/DockItemButton.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/dock/DockContainer.qml",
+      "action": "modify",
+      "base_sha256": "ec905fa3cab7f67c85554a3d27f2b3c395167ce16d1a01eaa2e6ad0d31e9b05b",
+      "base": "base/src/quickshell/dock/DockContainer.qml",
+      "ours": "files/src/quickshell/dock/DockContainer.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/dock/DockWindowApps.qml",
+      "action": "modify",
+      "base_sha256": "abd81a6d10f0f509c59633359166237f8e57cf3ff2353fb1cce121fbabc583e8",
+      "base": "base/src/quickshell/dock/DockWindowApps.qml",
+      "ours": "files/src/quickshell/dock/DockWindowApps.qml",
+      "mode": "644"
+    }
+  ]
+}

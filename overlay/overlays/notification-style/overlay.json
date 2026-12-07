@@ -1,0 +1,46 @@
+{
+  "name": "notification-style",
+  "description": "Serpent notification style: dark glass card, accent hairline, unread spine; grouped cards and popups match; listed in Settings > Notifications",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 18:20:37",
+  "files": [
+    {
+      "path": "src/quickshell/notifications/Notification.qml",
+      "action": "modify",
+      "base_sha256": "c1bc4ca56e33d0472e8bc571535ea4dc0bf8dbc10ff32f0a9350bc862903e410",
+      "base": "base/src/quickshell/notifications/Notification.qml",
+      "ours": "files/src/quickshell/notifications/Notification.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/display/NotificationBox.qml",
+      "action": "modify",
+      "base_sha256": "40321ce1e5713caefb1ca05d5695e25f8b003a14db02963b2479db8c85a44c0e",
+      "base": "base/src/quickshell/reusables/display/NotificationBox.qml",
+      "ours": "files/src/quickshell/reusables/display/NotificationBox.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/notifications/NotificationsStyleSection.qml",
+      "action": "modify",
+      "base_sha256": "692a463fba60121ee2c667ad0d89a25a326e8d41589d1ca956d89cb8d0f98bee",
+      "base": "base/src/quickshell/guide/notifications/NotificationsStyleSection.qml",
+      "ours": "files/src/quickshell/guide/notifications/NotificationsStyleSection.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/notifications/NotificationPopups.qml",
+      "action": "modify",
+      "base_sha256": "2573a5182b34aa93eb035d8ffd5a7233116bdae56d2a8451aa8bcb512229ee36",
+      "base": "base/src/quickshell/notifications/NotificationPopups.qml",
+      "ours": "files/src/quickshell/notifications/NotificationPopups.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/notifications/styles/SerpentDecor.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/notifications/styles/SerpentDecor.qml",
+      "mode": "644"
+    }
+  ]
+}

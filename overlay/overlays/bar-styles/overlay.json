@@ -1,0 +1,102 @@
+{
+  "name": "bar-styles",
+  "description": "Bar designs (Islands, Rail, Glass) chosen in Settings > Bar > Look via look.bar_style; classic BarLayout stays as default and fallback",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 19:32:35",
+  "files": [
+    {
+      "path": "src/quickshell/bar/Bar.qml",
+      "action": "modify",
+      "base_sha256": "3641002206d64a65499bc1bf4be6d48ce7560f563d8db3f7ceced1e9c2d36769",
+      "base": "base/src/quickshell/bar/Bar.qml",
+      "ours": "files/src/quickshell/bar/Bar.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/faces/workspaces/MorphFace.qml",
+      "action": "modify",
+      "base_sha256": "a12f0103c969a3a1930ae0795ab800ee10f7bcbfa118ee685a5753521872d10d",
+      "base": "base/src/quickshell/bar/faces/workspaces/MorphFace.qml",
+      "ours": "files/src/quickshell/bar/faces/workspaces/MorphFace.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/qmldir",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/BarData.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/BarData.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/Glyph.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/Glyph.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/WsStrip.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/WsStrip.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/TrayStrip.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/TrayStrip.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/IslandsBar.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/IslandsBar.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/RailBar.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/RailBar.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/GlassBar.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/GlassBar.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/RibbonBar.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/RibbonBar.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/NeonBar.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/NeonBar.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/FaceSlot.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/FaceSlot.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/FaceEntry.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/FaceEntry.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/bar/looks/FacesLayout.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/bar/looks/FacesLayout.qml",
+      "mode": "644"
+    }
+  ]
+}

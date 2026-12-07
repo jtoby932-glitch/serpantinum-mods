@@ -1,0 +1,6 @@
+#!/bin/sh
+# serp-island: control the island's timer from a key, a script or the Settings page.
+#   serp-island timer MINUTES | pomodoro | pause | resume | toggle | stop | add MINUTES | skip | status
+Q=$(ps -eo args | awk '$1=="quickshell" && $2=="-p" {print $3; exit}')
+[ -n "$Q" ] || { echo "serp-island: Serpantinum's shell is not running" >&2; exit 1; }
+exec qs -p "$Q" ipc call island "$@"

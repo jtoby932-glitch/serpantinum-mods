@@ -1,0 +1,424 @@
+{
+  "name": "settings-overhaul",
+  "description": "Settings window overhaul + popup restyle in the wallpaper accent: outline, tinted shooting stars, accent controls, bold section headers; launcher, quick settings, calendar, volume, network, music, clipboard; smooth wheel; 13 extra pages incl. Tiling, Wallpaper colours, Lock screen look and Boot menu (with Widget readability) (backend ~/.local/bin/serp-settings). Revert: serp-overlay revert settings-overhaul Theme > Wallpaper Engine (WpeTab.qml, serp-wpe backend). Boot menu Mouse speed (look.boot_mouse_speed). Menu cleanup: Wallpaper group (folder, picker, colours, Wallpaper Engine), Lock & idle group, System > Boot menu; duplicate Picker style row removed.",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 18:30:36",
+  "files": [
+    {
+      "path": "src/quickshell/reusables/inputs/Toggle.qml",
+      "action": "modify",
+      "base_sha256": "6bdc02471d2dc1cc51cac98c39da45fe741c830371839ff7093975e44955c9cd",
+      "base": "base/src/quickshell/reusables/inputs/Toggle.qml",
+      "ours": "files/src/quickshell/reusables/inputs/Toggle.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/inputs/Switch.qml",
+      "action": "modify",
+      "base_sha256": "592c148df77dd287c35f2c69623f8abe31ff04702dbb67481acd646a4d79eca9",
+      "base": "base/src/quickshell/reusables/inputs/Switch.qml",
+      "ours": "files/src/quickshell/reusables/inputs/Switch.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/inputs/Dropdown.qml",
+      "action": "modify",
+      "base_sha256": "2f470aaebfb3fa8612c5ff775761fdbb8e500267f3703cd961131a99d53df15d",
+      "base": "base/src/quickshell/reusables/inputs/Dropdown.qml",
+      "ours": "files/src/quickshell/reusables/inputs/Dropdown.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/inputs/SearchableListPicker.qml",
+      "action": "modify",
+      "base_sha256": "d2f52c54202cb523e524af43683bbe2a19a9c87502813c65290311cef07a7a91",
+      "base": "base/src/quickshell/reusables/inputs/SearchableListPicker.qml",
+      "ours": "files/src/quickshell/reusables/inputs/SearchableListPicker.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/qmldir",
+      "action": "modify",
+      "base_sha256": "f946f4c9342493a40b1096e7c7864dbc014fdbb12399b5d1e462092ae9d85cc3",
+      "base": "base/src/quickshell/reusables/qmldir",
+      "ours": "files/src/quickshell/reusables/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/guide/SettingsRow.qml",
+      "action": "modify",
+      "base_sha256": "d2e95ae058ed91be8294a2a4a7be5f30c1142674b827b8dcdc65b9d9a7fcd007",
+      "base": "base/src/quickshell/reusables/guide/SettingsRow.qml",
+      "ours": "files/src/quickshell/reusables/guide/SettingsRow.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/guide/SettingsBlob.qml",
+      "action": "modify",
+      "base_sha256": "528f7203a96df84e0a2d906d7fb5385998c763ef1208b84952c5ad4a5dbd4497",
+      "base": "base/src/quickshell/reusables/guide/SettingsBlob.qml",
+      "ours": "files/src/quickshell/reusables/guide/SettingsBlob.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/guide/GuideScrollView.qml",
+      "action": "modify",
+      "base_sha256": "8db92b4b5777e840f038bdd9c8321d0a629f8f48faec5ebdef2d5f206562c334",
+      "base": "base/src/quickshell/reusables/guide/GuideScrollView.qml",
+      "ours": "files/src/quickshell/reusables/guide/GuideScrollView.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/GuideSidebar.qml",
+      "action": "modify",
+      "base_sha256": "0ba0c306b9a7bc34040dd1da1e87292efd14666ed071bf715d38e822843f3536",
+      "base": "base/src/quickshell/guide/GuideSidebar.qml",
+      "ours": "files/src/quickshell/guide/GuideSidebar.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/GuideSearchResults.qml",
+      "action": "modify",
+      "base_sha256": "c61b5a63d3f46a91d4851d5b2f7024586b6635a44293232a988a88e1c8c63dfa",
+      "base": "base/src/quickshell/guide/GuideSearchResults.qml",
+      "ours": "files/src/quickshell/guide/GuideSearchResults.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/GuidePopup.qml",
+      "action": "modify",
+      "base_sha256": "0e31c14e97e3727f93e7dcf8703bf5a9c43951ac363dc00e1f8ad809d1bd8017",
+      "base": "base/src/quickshell/guide/GuidePopup.qml",
+      "ours": "files/src/quickshell/guide/GuidePopup.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/buttons/ClickButton.qml",
+      "action": "modify",
+      "base_sha256": "39e012257a0d7698581619f94f21a2301ba6412938b9c4330ad99642b9a1888e",
+      "base": "base/src/quickshell/reusables/buttons/ClickButton.qml",
+      "ours": "files/src/quickshell/reusables/buttons/ClickButton.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/behavior/Draggable.qml",
+      "action": "modify",
+      "base_sha256": "83b95a7ad3e06c00bf3e9e7a7c244bde5873df35e2f396dfa014dee7fd2b4b4b",
+      "base": "base/src/quickshell/reusables/behavior/Draggable.qml",
+      "ours": "files/src/quickshell/reusables/behavior/Draggable.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/WindowRegistry.js",
+      "action": "modify",
+      "base_sha256": "d98c69841a00b7049728cc5ce0dca3750014971f9730c0c9b1838dd4af7604c0",
+      "base": "base/src/quickshell/WindowRegistry.js",
+      "ours": "files/src/quickshell/WindowRegistry.js",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/network/NetworkPopup.qml",
+      "action": "modify",
+      "base_sha256": "df69dd34e23333c1584fe8a6005382d94cc22d4a110a60d4789022c33224b430",
+      "base": "base/src/quickshell/network/NetworkPopup.qml",
+      "ours": "files/src/quickshell/network/NetworkPopup.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/volume/VolumePopup.qml",
+      "action": "modify",
+      "base_sha256": "1144b7fc4c352df0dd434dfb08f897614b1cb5f8b1ae6d41b4a67b5e3790d810",
+      "base": "base/src/quickshell/volume/VolumePopup.qml",
+      "ours": "files/src/quickshell/volume/VolumePopup.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/syspanel/SystemPanel.qml",
+      "action": "modify",
+      "base_sha256": "89485cb48dcd47df14562e3d2481c705e4ba24e372dbde43a757c3301621cbba",
+      "base": "base/src/quickshell/syspanel/SystemPanel.qml",
+      "ours": "files/src/quickshell/syspanel/SystemPanel.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/media/MusicPopup.qml",
+      "action": "modify",
+      "base_sha256": "f74ef07ec9bf7593a6ae1feb243fff534551349eb82ab092346e7503e3b3666c",
+      "base": "base/src/quickshell/media/MusicPopup.qml",
+      "ours": "files/src/quickshell/media/MusicPopup.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcher/Launcher.qml",
+      "action": "modify",
+      "base_sha256": "2fcfdb4b8d686efa15ff374f306525f53423c22f34e85e359af2cfa7b075b3d1",
+      "base": "base/src/quickshell/launcher/Launcher.qml",
+      "ours": "files/src/quickshell/launcher/Launcher.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/clipboard/Clipboard.qml",
+      "action": "modify",
+      "base_sha256": "36a438e697ec01c7c417d9d19a415ee7c60d99b34f9702b78abbbc623f6a90b5",
+      "base": "base/src/quickshell/clipboard/Clipboard.qml",
+      "ours": "files/src/quickshell/clipboard/Clipboard.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/calendar/Dashboard.qml",
+      "action": "modify",
+      "base_sha256": "2747b0c9d20824f04902df55e3c28b4b734ef8022eb890e165d8179cdadff42e",
+      "base": "base/src/quickshell/calendar/Dashboard.qml",
+      "ours": "files/src/quickshell/calendar/Dashboard.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/wallpaper/WallpaperTab.qml",
+      "action": "modify",
+      "base_sha256": "afffe0670c62aad7e1d1db7204ecea14e2a966df5e60255a12d1f8f38b5da2e1",
+      "base": "base/src/quickshell/guide/wallpaper/WallpaperTab.qml",
+      "ours": "files/src/quickshell/guide/wallpaper/WallpaperTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/behavior/SmoothWheel.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/reusables/behavior/SmoothWheel.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/decor/ShootingStars.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/reusables/decor/ShootingStars.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/reusables/decor/SerpOutline.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/reusables/decor/SerpOutline.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/AutostartTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/AutostartTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/ColoursTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/ColoursTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/DefaultAppsTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/DefaultAppsTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/DesktopLookTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/DesktopLookTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/FontsCursorsTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/FontsCursorsTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/GamingTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/GamingTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/InputTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/InputTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/KeybindsTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/KeybindsTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/MotionTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/MotionTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/qmldir",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/SerpBackend.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/SerpBackend.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/SystemTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/SystemTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/TilingTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/TilingTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XChoiceRow.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XChoiceRow.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XDropdownRow.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XDropdownRow.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XLayoutCard.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XLayoutCard.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XNumberRow.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XNumberRow.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XPageHeader.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XPageHeader.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XSection.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XSection.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XSliderRow.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XSliderRow.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XToggleRow.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XToggleRow.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/PickerTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/PickerTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XPickerLayoutCard.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XPickerLayoutCard.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/LockLookTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/LockLookTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/BootTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/BootTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/WpeTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/WpeTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/LauncherLookTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/LauncherLookTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/LookCard.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/LookCard.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/XActionButton.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/XActionButton.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/HubLookTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/HubLookTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/BarLookTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/BarLookTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/DockLookTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/DockLookTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/IslandTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/IslandTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/DropTermTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/DropTermTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/IslandActivitiesTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/IslandActivitiesTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/ThemesTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/ThemesTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/OsdLookTab.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/OsdLookTab.qml",
+      "mode": "644"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""serp-switcher-alt: tell the Alt+Tab switcher when Alt goes up.
+
+Runs only while the switcher is open (it starts and stops it). Every 30 ms it asks the kernel whether
+either Alt key is currently down on any keyboard (EVIOCGKEY: a snapshot of key state, nothing is read
+or recorded). When neither is, it prints "up" and exits. Gives up after 60 s as a safety net.
+Needs read access to /dev/input/event* (the input group).
+"""
+import fcntl, glob, os, sys, time
+
+KEY_LEFTALT, KEY_RIGHTALT = 56, 100
+EVIOCGKEY = (2 << 30) | (ord('E') << 8) | 0x18 | (96 << 16)   # _IOC(_IOC_READ, 'E', 0x18, 96)
+
+
+def keyboards():
+    fds = []
+    for p in glob.glob("/dev/input/event*"):
+        try:
+            fds.append(os.open(p, os.O_RDONLY | os.O_NONBLOCK))
+        except OSError:
+            pass
+    return fds
+
+
+def alt_down(fds):
+    buf = bytearray(96)
+    for fd in fds:
+        try:
+            fcntl.ioctl(fd, EVIOCGKEY, buf)
+        except OSError:
+            continue
+        for k in (KEY_LEFTALT, KEY_RIGHTALT):
+            if buf[k // 8] & (1 << (k % 8)):
+                return True
+    return False
+
+
+fds = keyboards()
+if not fds:
+    print("up", flush=True)      # can't tell: behave like a quick tap rather than get stuck open
+    sys.exit(0)
+end = time.monotonic() + 60
+while time.monotonic() < end and alt_down(fds):
+    time.sleep(0.03)
+print("up", flush=True)

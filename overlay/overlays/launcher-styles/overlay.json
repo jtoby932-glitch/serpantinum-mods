@@ -1,0 +1,82 @@
+{
+  "name": "launcher-styles",
+  "description": "New launcher styles (Prism, Orbit) on one shared search engine: apps, Settings pages, windows, files, maths, > commands, ? web, : emoji, quick actions on Tab. Classic stays and is the fallback. look.launcher_style in hypr.ini",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 19:42:39",
+  "files": [
+    {
+      "path": "src/quickshell/Shell.qml",
+      "action": "modify",
+      "base_sha256": "293ce15d60f08d5d144b0e72c9067c3cbd61b8d6be6d6fa7161a56b115c4ff9f",
+      "base": "base/src/quickshell/Shell.qml",
+      "ours": "files/src/quickshell/Shell.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/qmldir",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/LauncherStyleWatch.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/LauncherStyleWatch.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/LauncherHost.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/LauncherHost.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/LauncherEngine.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/LauncherEngine.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/LauncherIcon.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/LauncherIcon.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/PrismLauncher.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/PrismLauncher.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/OrbitLauncher.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/OrbitLauncher.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/CarouselLauncher.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/CarouselLauncher.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/SignalLauncher.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/SignalLauncher.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/shaders/crt.frag",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/shaders/crt.frag",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/launcherstyles/shaders/crt.frag.qsb",
+      "action": "add",
+      "ours": "files/src/quickshell/launcherstyles/shaders/crt.frag.qsb",
+      "mode": "644"
+    }
+  ]
+}

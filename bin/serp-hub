@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# serp-hub: Super menu + display switcher helper for Serpantinum on Hyprland.
+#
+#   serp-hub toggle          open/close the Super menu
+#   serp-hub display         open/close the display switcher
+#   serp-hub start|restart   start (or restart) the background menu process
+#   serp-hub monitor-set OUTPUT MODE POSITION SCALE TRANSFORM
+#   serp-hub monitor-keep | monitor-revert
+set -u
+
+CONF="$HOME/.config/serp-hub"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/serp-hub"
+[ -f "$CONF/env" ] && . "$CONF/env"
+MON_FILE="${SERP_HUB_MON_FILE:-$HOME/.config/hypr/config/monitors.lua}"
+BEGIN="-- >>> serp-hub display (managed by the Super menu) >>>"
+END="-- <<< serp-hub display <<<"
+PREV="$CACHE/monitors.lua.prev"
+
+QS="$(command -v qs || command -v quickshell || true)"
+
+die() {
+    command -v notify-send >/dev/null && notify-send "Super menu" "$1"
+    echo "serp-hub: $1" >&2
+    exit 1
+}
+
+ipc() { "$QS" -c serp-hub ipc call hub "$@" >/dev/null 2>&1; }
+
+start() {
+    [ -n "$QS" ] || die "Quickshell isn't installed (no qs command found)."
+    ipc ping && return 0
+    mkdir -p "$CACHE"
+    setsid -f "$QS" -c serp-hub >"$CACHE/qs.log" 2>&1
+    for _ in $(seq 1 40); do
+        sleep 0.1
+        ipc ping && return 0
+    done
+    die "The menu didn't start. Run 'qs -c serp-hub' in a terminal to see why."
+}
+
+stop() { pkill -f -- '-c serp-hub$' 2>/dev/null; sleep 0.3; }
+
+reload_hypr() { command -v hyprctl >/dev/null && hyprctl reload >/dev/null 2>&1; true; }
+
+monitor_set() {
+    local out="${1:-}" mode="${2:-}" pos="${3:-}" scale="${4:-}" tr="${5:-0}"
+    [[ "$out" =~ ^[A-Za-z0-9._-]+$ ]] || die "Bad monitor name: $out"
+    [[ "$mode" =~ ^[0-9]+x[0-9]+(@[0-9]+(\.[0-9]+)?)?$ ]] || die "Bad mode: $mode"
+    [[ "$pos" =~ ^-?[0-9]+x-?[0-9]+$ ]] || die "Bad position: $pos"
+    [[ "$scale" =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "Bad scale: $scale"
+    [[ "$tr" =~ ^[0-7]$ ]] || die "Bad rotation: $tr"
+
+    mkdir -p "$CACHE" "$(dirname "$MON_FILE")"
+    [ -f "$MON_FILE" ] || : >"$MON_FILE"
+    # Remember the file as it was, so "Revert" (or the 15 s timeout) can undo this.
+    [ -f "$PREV" ] || cp -- "$MON_FILE" "$PREV"
+
+    if ! grep -qxF -- "$BEGIN" "$MON_FILE"; then
+        printf '\n%s\n%s\n' "$BEGIN" "$END" >>"$MON_FILE"
+    fi
+
+    local line="hl.monitor({ output = \"$out\", mode = \"$mode\", position = \"$pos\", scale = $scale, transform = $tr })"
+    local tmp
+    tmp="$(mktemp)"
+    awk -v B="$BEGIN" -v E="$END" -v needle="output = \"$out\"" -v line="$line" '
+        $0 == B { inb = 1; print; next }
+        $0 == E { if (inb) print line; inb = 0; print; next }
+        inb && index($0, needle) { next }
+        { print }
+    ' "$MON_FILE" >"$tmp" || { rm -f "$tmp"; die "Couldn't update $MON_FILE"; }
+    cat "$tmp" >"$MON_FILE"
+    rm -f "$tmp"
+    reload_hypr
+}
+
+monitor_keep() { rm -f -- "$PREV"; }
+
+monitor_revert() {
+    if [ -f "$PREV" ]; then
+        cat -- "$PREV" >"$MON_FILE"
+        rm -f -- "$PREV"
+        reload_hypr
+    fi
+}
+
+case "${1:-toggle}" in
+    toggle) start && ipc toggle ;;
+    display) start && ipc display ;;
+    start) start ;;
+    stop) stop ;;
+    restart) stop; start ;;
+    monitor-set) shift; monitor_set "$@" ;;
+    monitor-keep) monitor_keep ;;
+    monitor-revert) monitor_revert ;;
+    *) sed -n '2,9p' "$0"; exit 2 ;;
+esac

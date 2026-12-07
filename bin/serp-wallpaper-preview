@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""serp-wallpaper-preview IMAGE MODE SCHEME
+
+Prints, as JSON, what applying IMAGE as the wallpaper would do to the theme, without changing anything:
+the colours (same matugen call as Serpantinum's Matugen.qml, including AutoPalette's scheme choice and the
+look.accent_source / look.accent_depth settings) and whether the bare desktop widgets (clock, visualiser,
+floating lyrics) would stand out against what is behind them.
+
+MODE is dark/light, SCHEME the theme's base scheme (theme.schemeType). Results are cached.
+"""
+import hashlib, importlib.util, json, os, re, subprocess, sys
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+HERE = Path(os.path.realpath(__file__)).parent
+_loader = SourceFileLoader("serp_colour", str(HERE / "serp-colour"))
+_spec = importlib.util.spec_from_loader("serp_colour", _loader)
+sc = importlib.util.module_from_spec(_spec)
+_loader.exec_module(sc)
+
+
+def join(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+HOME = Path.home()
+MATUGEN_CFG = HOME / ".local/share/serpantinum/current/src/assets/matugen/config.toml"
+AP = HOME / ".local/share/serpantinum-autopalette"
+INI = HOME / ".config/serp-settings/hypr.ini"
+LAYOUT_DIR = HOME / ".local/state/serpantinum/widgets"
+CACHE = HOME / ".cache/serp-settings/preview"
+MONO = "scheme-monochrome"
+BARE = {"time", "clock", "visualizer", "text", "timer"}
+
+
+def ini(key, default):
+    try:
+        m = re.search(rf"^{re.escape(key)}=(.*)$", INI.read_text(), re.M)
+        return m.group(1).strip() if m else default
+    except OSError:
+        return default
+
+
+def autopalette_scheme(p, base):
+    """Same rule as AutoPalette.py choose(): pinned mode, else Colour/Silver from how colourful the image is."""
+    try:
+        d = json.loads((AP / "choices.json").read_text())
+    except (OSError, ValueError):
+        return base
+    if d.get("on") is False:
+        return base
+    m = d.get("pins", {}).get(p, "Auto")
+    if m == "Auto":
+        from PIL import Image
+        with Image.open(p) as im:
+            im.draft("RGB", (320, 320))
+            im.thumbnail((192, 192))
+            px = im.convert("RGBA").tobytes()
+        vivid = tint = total = 0
+        for r, g, b, a in zip(*[iter(px)] * 4):
+            if a < 128:
+                continue
+            spread = max(r, g, b) - min(r, g, b)
+            total += 1
+            vivid += spread >= 24
+            tint += spread >= 12
+        m = "Colour" if total and (vivid / total >= .035 or tint / total >= .24) else "Silver"
+    return {"Silver": MONO, "Neutral": "scheme-neutral"}.get(m, base if base != MONO else "scheme-tonal-spot")
+
+
+def rel_lum(r, g, b):
+    f = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+
+
+def hex_rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def widget_spots():
+    """Bare widgets on the first monitor: (label, x, y, w, h) in screen pixels, plus the screen size."""
+    try:
+        mons = json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=3).stdout)
+        mon = next((m for m in mons if m.get("focused")), mons[0])
+        name, sw, sh = mon["name"], mon["width"] / mon["scale"], mon["height"] / mon["scale"]
+        items = json.loads((LAYOUT_DIR / name / "layout.json").read_text())
+    except Exception:
+        return [], 2560, 1440
+    spots = []
+    for w in items:
+        t, v = w.get("wType") or w.get("type"), str(w.get("wVariant", ""))
+        if t not in BARE and not (t == "music" and v == "simpleLyrics"):
+            continue
+        ww, hh = w.get("wWidth", 0), w.get("wHeight", 0)
+        if round(w.get("wRotation", 0) or 0) % 180:
+            ww, hh = hh, ww
+        label = {"time": "clock", "clock": "clock", "visualizer": "visualiser", "music": "lyrics"}.get(t, t)
+        spots.append((label, w.get("wX", 0), w.get("wY", 0), ww, hh))
+    return spots, sw, sh
+
+
+def readability(grid, accent):
+    la = rel_lum(*hex_rgb(accent))
+    spots, sw, sh = widget_spots()
+    out = []
+    for label, x, y, w, h in spots:
+        x0, x1 = max(0, int(x / sw * grid["w"])), min(grid["w"] - 1, int((x + w) / sw * grid["w"]))
+        y0, y1 = max(0, int(y / sh * grid["h"])), min(grid["h"] - 1, int((y + h) / sh * grid["h"]))
+        cs = []
+        for yy in range(y0, y1 + 1):
+            for xx in range(x0, x1 + 1):
+                i = (yy * grid["w"] + xx) * 3
+                lb = rel_lum(*grid["rgb"][i:i + 3])
+                cs.append((max(la, lb) + 0.05) / (min(la, lb) + 0.05))
+        if cs:
+            out.append({"widget": label, "contrast": round((sum(cs) / len(cs) + min(cs)) / 2, 2)})
+    # one entry per kind (two visualisers -> the worse one)
+    worst = {}
+    for o in out:
+        if o["widget"] not in worst or o["contrast"] < worst[o["widget"]]["contrast"]:
+            worst[o["widget"]] = o
+    return sorted(worst.values(), key=lambda o: o["contrast"])
+
+
+def main():
+    if len(sys.argv) != 4:
+        sys.exit("usage: serp-wallpaper-preview IMAGE MODE SCHEME")
+    p, mode, base = os.path.realpath(sys.argv[1]), sys.argv[2], sys.argv[3] or "scheme-tonal-spot"
+    src_mode, depth, halo = ini("look.accent_source", "auto"), ini("look.accent_depth", "-0.2"), ini("look.widget_halo", "auto")
+    scheme = autopalette_scheme(p, base)
+    key = hashlib.sha1(f"{p}:{os.stat(p).st_mtime_ns}:{mode}:{scheme}:{src_mode}:{depth}:{halo}:8".encode()).hexdigest()
+    cf = CACHE / f"{key}.json"
+    if cf.exists():
+        print(cf.read_text().strip())
+        return
+
+    gen, pick = ["image", p], ["--source-color-index", "0"]
+    if src_mode in ("visible", "auto"):
+        src = sc.accent_source(p, src_mode)
+        if src and src_mode == "auto":
+            gen, pick = ["color", "hex", src], []       # seed with it exactly, as the shell does
+        elif src:
+            pick = ["--prefer", "closest-to-fallback", "--fallback-color", src]
+    r = subprocess.run(["nice", "-n", "10", "matugen", *gen, "-c", str(MATUGEN_CFG), "-m", mode, "-t", scheme,
+                        *pick, "--contrast", depth, "-j", "hex", "--dry-run"], capture_output=True, text=True, timeout=30)
+    c = json.loads(r.stdout)["colors"]
+    col = lambda k: c[k]["default"]["color"]
+    sw = {"base": col("surface_container_lowest"), "surface": col("surface_container"), "accent": col("primary"),
+          "secondary": col("secondary"), "tertiary": col("tertiary"), "text": col("on_surface")}
+
+    spots = readability(sc.compute_grid(p), sw["accent"])
+    low = [s["widget"] for s in spots if s["contrast"] < 3.0]
+    if not low:
+        verdict, note = "clear", "Widgets stand out clearly"
+    elif halo == "off":
+        verdict, note = "poor", "May blend in: " + join(low) + " (Widget readability is off)"
+    else:
+        verdict, note = "boosted", "Readability boost for the " + join(low)
+    res = {"path": p, "scheme": scheme, "schemeName": scheme.replace("scheme-", "").replace("-", " ").capitalize(),
+           "swatches": sw, "widgets": spots, "verdict": verdict, "note": note}
+    CACHE.mkdir(parents=True, exist_ok=True)
+    old = sorted(CACHE.glob("*.json"), key=lambda f: f.stat().st_mtime)
+    for f in old[:-300]:
+        f.unlink(missing_ok=True)
+    tmp = cf.with_suffix(f".tmp{os.getpid()}")
+    tmp.write_text(json.dumps(res))
+    os.replace(tmp, cf)
+    print(json.dumps(res))
+
+
+if __name__ == "__main__":
+    main()

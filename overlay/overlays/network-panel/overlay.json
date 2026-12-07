@@ -1,0 +1,16 @@
+{
+  "name": "network-panel",
+  "description": "Network panel: Bluetooth radar labels read naturally (no underscores or hardware suffixes; bare addresses become Unnamed device)",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 18:33:23",
+  "files": [
+    {
+      "path": "src/quickshell/network/NetworkCardLayer.qml",
+      "action": "modify",
+      "base_sha256": "ff67d54afab565b37a608744b4d81b5e8b524ceeb3b940ded2531098f59ba49c",
+      "base": "base/src/quickshell/network/NetworkCardLayer.qml",
+      "ours": "files/src/quickshell/network/NetworkCardLayer.qml",
+      "mode": "644"
+    }
+  ]
+}

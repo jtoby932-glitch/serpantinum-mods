@@ -1,0 +1,46 @@
+{
+  "name": "wallpaper-studio",
+  "description": "Panel wallpaper picker layouts studio/showcase/compact (WallpaperStudioStyle.qml): big preview with cross-fade + drift, details, theme colours if applied (serp-wallpaper-preview), Apply/favourite, recently used, grid or filmstrip; click selects, double-click/Enter applies, R random; ripple-in/slide-in/apply animations (look.wp_anim). Options look.wp_* in serp-settings.",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-06 23:19:28",
+  "files": [
+    {
+      "path": "src/quickshell/wallpaper/WallpaperPicker.qml",
+      "action": "modify",
+      "base_sha256": "a6469f8328a2278fa37a76c3b825d8d859ae784176b078cef9ef9ef51518cdab",
+      "base": "base/src/quickshell/wallpaper/WallpaperPicker.qml",
+      "ours": "files/src/quickshell/wallpaper/WallpaperPicker.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/wallpaper/WallpaperStyleCard.qml",
+      "action": "modify",
+      "base_sha256": "19096bc32880bc3ffbc5a01dee709f5678c7f910ffdf9df388c05941fd0ef074",
+      "base": "base/src/quickshell/wallpaper/WallpaperStyleCard.qml",
+      "ours": "files/src/quickshell/wallpaper/WallpaperStyleCard.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/wallpaper/qmldir",
+      "action": "modify",
+      "base_sha256": "ddbcabef0afc8d90ee90570d8aa5f9df7eb7031171f4605db740623fc13ff719",
+      "base": "base/src/quickshell/wallpaper/qmldir",
+      "ours": "files/src/quickshell/wallpaper/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/singletons/theme/Wallpaper.qml",
+      "action": "modify",
+      "base_sha256": "ba4a7236a321466eac789396b10f94ca47febcc0f9b6cadab2e22d229d56afdc",
+      "base": "base/src/quickshell/singletons/theme/Wallpaper.qml",
+      "ours": "files/src/quickshell/singletons/theme/Wallpaper.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/wallpaper/WallpaperStudioStyle.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/wallpaper/WallpaperStudioStyle.qml",
+      "mode": "644"
+    }
+  ]
+}

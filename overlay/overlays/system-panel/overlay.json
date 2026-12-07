@@ -1,0 +1,32 @@
+{
+  "name": "system-panel",
+  "description": "System panel: labelled quick toggles with live detail and a switch bounce, always-visible slider values; DDC brightness no longer reads 0 after a reload",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 18:20:02",
+  "files": [
+    {
+      "path": "src/quickshell/syspanel/SystemPanelQuickActions.qml",
+      "action": "modify",
+      "base_sha256": "5292929183c0b03429259a53c248fadeedd722c71893f2db98cd639ff51cf928",
+      "base": "base/src/quickshell/syspanel/SystemPanelQuickActions.qml",
+      "ours": "files/src/quickshell/syspanel/SystemPanelQuickActions.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/syspanel/SystemPanelSliders.qml",
+      "action": "modify",
+      "base_sha256": "510ce351fcbc92fffa170700674b1bf6d7f64f16cc27bf4a13c0b11c0f29dd02",
+      "base": "base/src/quickshell/syspanel/SystemPanelSliders.qml",
+      "ours": "files/src/quickshell/syspanel/SystemPanelSliders.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/singletons/system/Brightness.qml",
+      "action": "modify",
+      "base_sha256": "d4e9d7bef7f74acd279ab08bbf27ffbf0d743a1701c2b2ab0da6bc05b3fed5f7",
+      "base": "base/src/quickshell/singletons/system/Brightness.qml",
+      "ours": "files/src/quickshell/singletons/system/Brightness.qml",
+      "mode": "644"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+BarData 1.0 BarData.qml
+Glyph 1.0 Glyph.qml
+WsStrip 1.0 WsStrip.qml
+TrayStrip 1.0 TrayStrip.qml
+IslandsBar 1.0 IslandsBar.qml
+RailBar 1.0 RailBar.qml
+GlassBar 1.0 GlassBar.qml
+RibbonBar 1.0 RibbonBar.qml
+NeonBar 1.0 NeonBar.qml
+FaceSlot 1.0 FaceSlot.qml
+FaceEntry 1.0 FaceEntry.qml
+FacesLayout 1.0 FacesLayout.qml

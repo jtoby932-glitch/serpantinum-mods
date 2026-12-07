@@ -1,0 +1,16 @@
+{
+  "name": "theme-motion",
+  "description": "Theme and wallpaper palette changes cross-fade (eased, ~0.3 s) instead of cutting over; same per-frame cost as stock",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 17:01:39",
+  "files": [
+    {
+      "path": "src/quickshell/singletons/theme/ThemeBackend.qml",
+      "action": "modify",
+      "base_sha256": "81fc05f8535001ed3b897480ae1426fd88d7022fb7f952f05ceef1f1c6e9ca38",
+      "base": "base/src/quickshell/singletons/theme/ThemeBackend.qml",
+      "ours": "files/src/quickshell/singletons/theme/ThemeBackend.qml",
+      "mode": "644"
+    }
+  ]
+}

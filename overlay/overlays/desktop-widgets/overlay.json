@@ -1,0 +1,76 @@
+{
+  "name": "desktop-widgets",
+  "description": "Lyrics widget: designed empty states (nothing / breathing dots / a note that bows out) and soft fading edges",
+  "captured_from": "2.7.2-9033d0355bf1",
+  "captured_at": "2026-12-07 19:00:50",
+  "files": [
+    {
+      "path": "src/quickshell/widgets/faces/music/MusicFaceLyricsSimple.qml",
+      "action": "modify",
+      "base_sha256": "724f2ecd2cccea77538dd19edff6596d3740f7fd3c9ac8cd124b44707a1ed85a",
+      "base": "base/src/quickshell/widgets/faces/music/MusicFaceLyricsSimple.qml",
+      "ours": "files/src/quickshell/widgets/faces/music/MusicFaceLyricsSimple.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/visualizer/VisualizerFace.qml",
+      "action": "modify",
+      "base_sha256": "7c767b651d87594902cbf0c70b121ac4fbcd767b1e5f9367fd9ce4617166f767",
+      "base": "base/src/quickshell/widgets/faces/visualizer/VisualizerFace.qml",
+      "ours": "files/src/quickshell/widgets/faces/visualizer/VisualizerFace.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/music/qmldir",
+      "action": "modify",
+      "base_sha256": "247701e854cd9fac2e7f15994b6d7a3cc6d3e4abe9137f1d8ebf9d4195c2f8d7",
+      "base": "base/src/quickshell/widgets/faces/music/qmldir",
+      "ours": "files/src/quickshell/widgets/faces/music/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/music/MusicFace.qml",
+      "action": "modify",
+      "base_sha256": "287bac643ce9f07616e600d3f41c2d244072dd5c7c76630dac3a23a610f8b8bc",
+      "base": "base/src/quickshell/widgets/faces/music/MusicFace.qml",
+      "ours": "files/src/quickshell/widgets/faces/music/MusicFace.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/music/MusicFaceRound.qml",
+      "action": "modify",
+      "base_sha256": "59f9beb640f5684e92452a574b16bcf0e89e793371aefd3d067c137d6ebc2e78",
+      "base": "base/src/quickshell/widgets/faces/music/MusicFaceRound.qml",
+      "ours": "files/src/quickshell/widgets/faces/music/MusicFaceRound.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/music/MusicFaceCover.qml",
+      "action": "modify",
+      "base_sha256": "ebb1232ff13389c7f86e8997ae261c3112497f0c6ee0e3f7d4d3db0470d5991b",
+      "base": "base/src/quickshell/widgets/faces/music/MusicFaceCover.qml",
+      "ours": "files/src/quickshell/widgets/faces/music/MusicFaceCover.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/visualizer/VisualizerFaceContinuous.qml",
+      "action": "modify",
+      "base_sha256": "62f6dd14f43e35e3dbd4b2df9f591da4756515fc452395911fa2c027097af20a",
+      "base": "base/src/quickshell/widgets/faces/visualizer/VisualizerFaceContinuous.qml",
+      "ours": "files/src/quickshell/widgets/faces/visualizer/VisualizerFaceContinuous.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/music/ArtColour.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/widgets/faces/music/ArtColour.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/music/WindowCover.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/widgets/faces/music/WindowCover.qml",
+      "mode": "644"
+    }
+  ]
+}

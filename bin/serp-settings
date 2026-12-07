@@ -1,0 +1,676 @@
+#!/usr/bin/env python3
+"""serp-settings: backend for the extra pages in Serpantinum's settings window (settings-overhaul).
+
+Hyprland-side values live in ~/.config/serp-settings/hypr.ini (flat "a.b.c=value" lines) and are
+loaded by ~/.config/hypr/config/serpantinum-user.lua, so they only affect the Serpantinum session.
+Changes are applied live by re-running that Lua file through `hyprctl eval` (no config reload).
+
+  serp-settings get                   JSON with everything the pages show
+  serp-settings set KEY VALUE         set a hypr.ini key and apply it live
+  serp-settings setmany K V [K V ..]  set several keys at once (tiling presets)
+  serp-settings reset KEY             remove a key (back to the default)
+  serp-settings power PROFILE         power-saver | balanced | performance
+  serp-settings autostart ID on|off   XDG autostart entry (Hidden=true override in ~/.config/autostart)
+  serp-settings app CATEGORY DESKTOP  default application for a category
+  serp-settings font KIND FAMILY SIZE KIND = ui | mono (GTK via gsettings, Qt via qt6ct)
+  serp-settings snapshot              take a /home snapshot (snapper -c home)
+  serp-settings sync-toolkit          copy the GTK theme, icons, cursor and font from gsettings into
+                                      gtk-3.0/gtk-4.0 settings.ini and the default cursor theme (X11 apps)
+"""
+import configparser, json, os, re, shutil, subprocess, sys
+from pathlib import Path
+
+HOME = Path.home()
+CONF = HOME / ".config/serp-settings"
+INI = CONF / "hypr.ini"
+BASELINE = CONF / "baseline.json"   # value Hyprland had before a key was first changed (used by reset)
+LOOK_LUA = HOME / ".config/hypr/config/serpantinum-look.lua"
+USER_LUA = HOME / ".config/hypr/config/serpantinum-user.lua"
+AUTOSTART = HOME / ".config/autostart"
+
+# Default for every key the pages expose (matches settings.lua / serpantinum-look.lua as shipped).
+DEFAULTS = {
+    "general.gaps_in": 4, "general.gaps_out": 6, "general.border_size": 1, "general.layout": "dwindle",
+    "general.allow_tearing": False, "decoration.rounding": 12, "decoration.inactive_opacity": 1.0,
+    "decoration.blur.enabled": True, "decoration.blur.size": 8, "decoration.blur.passes": 2,
+    "decoration.shadow.enabled": True, "decoration.dim_inactive": False,
+    "input.kb_layout": "us", "input.kb_options": "grp:alt_shift_toggle", "input.repeat_rate": 25,
+    "input.repeat_delay": 600, "input.sensitivity": 0.0, "input.accel_profile": "flat",
+    "input.natural_scroll": False, "input.follow_mouse": 1, "input.numlock_by_default": False,
+    "misc.vrr": 2, "render.direct_scanout": 2,
+    "motion.enabled": True, "motion.speed": 1.0, "motion.window_style": "popin", "motion.workspace_style": "slide",
+    "cursor.theme": "", "cursor.size": 24, "gaming.chroma_pause": True,
+    "look.shooting_stars": True, "look.popup_stars": True, "look.accent_source": "auto", "look.accent_depth": -0.2, "look.widget_halo": "auto", "look.notif_history": True, "look.wp_thumb": "medium", "look.wp_click": "select", "look.wp_close": False, "look.wp_names": "hover", "look.wp_start": "all", "look.wp_preview": True, "look.wp_stars": True, "look.wp_anim": "full", "look.wp_palette": True, "look.lock_style": "orbit", "look.lock_clock": "stacked", "look.lock_blur": "strong", "look.lock_seconds": True, "look.lock_media": True, "look.lock_weather": True, "look.lock_greeting": True, "look.lock_avatar": True, "look.lock_anim": "full", "look.boot_timeout": "5", "look.boot_default": "keep", "look.boot_mouse": True, "look.boot_bg": "blur", "look.boot_colours": "accent", "look.boot_card": "comfortable", "look.boot_title": "CachyOS", "look.boot_help": True, "look.boot_text": "auto", "look.boot_res": "auto", "look.boot_style": "graphical", "look.boot_mouse_speed": "fast", "look.boot_theme": "lock", "look.launcher_style": "prism", "look.launcher_anim": "full", "look.launcher_dim": True, "look.hub_style": "grid", "look.hub_anim": "full", "look.hub_blur": True, "look.bar_style": "classic", "look.bar_ws": "dots", "look.bar_widgets": "serpantinum", "look.nav_wasd": True, "look.switcher": True, "look.dock_style": "classic", "look.osd_style": "classic", "look.island_style": "off", "look.island_notifs": True, "look.island_music": True, "look.island_volume": True, "look.island_workspaces": True, "look.island_timer": True, "look.island_rec": True, "look.island_downloads": True, "look.island_calls": True, "look.island_games": True, "look.island_pomo_focus": 25, "look.island_pomo_break": 5, "look.island_pomo_long": 15, "look.island_pomo_rounds": 4, "look.island_timer_sound": True, "look.island_deep_min": 50, "look.focus_key": True, "look.wpe_length": "15", "look.wpe_rating": "everyone", "look.wpe_downloads": True, "look.settings_scroll": 4.0,
+    # drop-down terminal (Desktop > Drop-down terminal; serp-dropterm)
+    "look.dropterm": True, "look.dropterm_key": "super_grave", "look.dropterm_height": 50, "look.dropterm_width": 80,
+    "look.dropterm_pos": "top", "look.dropterm_opacity": 0.92, "look.dropterm_app": "kitty", "look.dropterm_autohide": False,
+    "look.dropterm_motion": "slide", "look.dropterm_dim": True,
+    # tiling (Desktop > Tiling)
+    "dwindle.force_split": 0, "dwindle.default_split_ratio": 1.0, "dwindle.preserve_split": False, "dwindle.smart_split": False,
+    "master.orientation": "left", "master.mfact": 0.55, "master.new_status": "slave", "master.new_on_top": False,
+    "scrolling.direction": "right", "scrolling.column_width": 0.5, "scrolling.fullscreen_on_one_column": True,
+    "scrolling.focus_fit_method": 1,
+    "master.slave_count_for_center_master": 2, "layout.single_window_aspect_ratio": "0 0",
+    "tiling.float_all": False,
+}
+
+# Hyprland accepts any string for these (even nonsense), so only known values get through.
+ENUMS = {
+    "general.layout": ("dwindle", "master", "scrolling", "monocle"),
+    "master.orientation": ("left", "right", "top", "bottom", "center"),
+    "master.new_status": ("master", "slave", "inherit"),
+    "scrolling.direction": ("right", "down"),
+    "dwindle.force_split": (0, 1, 2),
+    "dwindle.default_split_ratio": (1.0, 1.236),
+    "scrolling.focus_fit_method": (0, 1),
+    "master.slave_count_for_center_master": (0, 2),
+    "look.settings_scroll": (1.0, 2.5, 4.0, 6.0),
+    "look.accent_source": ("auto", "visible", "material"),
+    "look.accent_depth": (0.0, -0.2, -0.35),
+    "look.widget_halo": ("auto", "off", "subtle", "strong"),
+    "look.wp_thumb": ("small", "medium", "large"),
+    "look.wp_click": ("select", "apply"),
+    "look.wp_names": ("hover", "always", "never"),
+    "look.wp_start": ("all", "favorites", "recent"),
+    "look.wp_anim": ("full", "subtle", "off"),
+    "look.lock_style": ("orbit", "classic", "vault", "shatter", "tide", "expressive", "signal", "nebula"),
+    "look.lock_clock": ("stacked", "inline"),
+    "look.lock_blur": ("off", "light", "strong"),
+    "look.lock_anim": ("full", "subtle", "off"),
+    "look.boot_timeout": ("1", "3", "5", "10", "30", "no"),
+    "look.boot_default": ("keep", "windows", "last"),
+    "look.boot_bg": ("blur", "sharp", "gradient", "none"),
+    "look.boot_colours": ("accent", "cachyos"),
+    "look.boot_card": ("full", "comfortable", "compact"),
+    "look.boot_text": ("auto", "large", "larger"),
+    "look.boot_res": ("auto", "native"),
+    "look.boot_style": ("graphical", "text"),
+    "look.boot_mouse_speed": ("normal", "fast", "faster", "fastest"),
+    "look.launcher_style": ("prism", "orbit", "carousel", "signal", "classic"),
+    "look.hub_style": ("grid", "ring", "strip", "sidebar", "deck", "bento"),
+    "look.hub_anim": ("full", "calm", "off"), "look.bar_style": ("classic", "islands", "rail", "glass", "ribbon", "neon"), "look.bar_ws": ("dots", "numbers"), "look.bar_widgets": ("serpantinum", "design"), "look.dock_style": ("classic", "shelf", "bubbles", "minimal", "tiles", "neon"), "look.osd_style": ("classic", "ring", "capsule", "line"), "look.island_style": ("off", "pill", "notch", "orb", "halo", "split"),
+    "look.island_pomo_focus": (15, 25, 45, 50), "look.island_pomo_break": (5, 10, 15), "look.island_pomo_long": (15, 20, 30), "look.island_pomo_rounds": (2, 3, 4, 6), "look.island_deep_min": (25, 50, 90),
+    "look.launcher_anim": ("full", "calm", "off"),
+    "look.dropterm_key": ("super_grave", "f12", "super_t", "super_z"),
+    "look.dropterm_height": (30, 40, 50, 60, 75, 90), "look.dropterm_width": (50, 60, 70, 80, 90, 100),
+    "look.dropterm_pos": ("top", "centre", "bottom"), "look.dropterm_opacity": (1.0, 0.92, 0.85, 0.75),
+    "look.dropterm_app": ("kitty", "alacritty"), "look.dropterm_motion": ("slide", "fade", "off"),
+    "look.boot_theme": ("lock", "eclipse", "vault", "shatter", "tide", "expressive", "signal", "nebula"),
+    "look.wpe_length": ("10", "15", "20", "30"),
+    "look.wpe_rating": ("everyone", "questionable", "all"),
+    "layout.single_window_aspect_ratio": ("0 0", "4 3", "3 2", "1 1"),
+    "input.accel_profile": ("flat", "adaptive"),
+    "input.follow_mouse": (0, 1, 2, 3),
+    "misc.vrr": (0, 1, 2),
+    "render.direct_scanout": (0, 1, 2),
+}
+RANGES = {"master.mfact": (0.2, 0.85), "scrolling.column_width": (0.2, 1.0)}
+# These are read when a layout starts on a workspace: re-enter the layout so a change shows at once.
+def needs_bounce(key):
+    return key == "general.layout" or key.split(".", 1)[0] in ("dwindle", "master", "scrolling", "layout")
+
+
+def bounce():
+    """Leave the active layout and come back, so workspaces pick up layout options right away."""
+    cur = live_option("general.layout") or "dwindle"
+    other = "master" if cur == "dwindle" else "dwindle"
+    run("hyprctl", "eval", f'hl.config({{ general = {{ layout = "{other}" }} }})')
+    run("hyprctl", "eval", f'hl.config({{ general = {{ layout = "{cur}" }} }})')
+
+APP_CATEGORIES = {
+    "browser": ("Web browser", ["x-scheme-handler/http", "x-scheme-handler/https", "text/html"]),
+    "editor": ("Text editor", ["text/plain"]),
+    "images": ("Images", ["image/png", "image/jpeg", "image/webp", "image/gif"]),
+    "video": ("Video", ["video/mp4", "video/x-matroska", "video/webm"]),
+    "music": ("Music", ["audio/mpeg", "audio/flac", "audio/ogg"]),
+    "pdf": ("PDF documents", ["application/pdf"]),
+    "archive": ("Archives", ["application/zip", "application/x-7z-compressed", "application/x-tar"]),
+}
+
+
+def parse_value(raw: str):
+    raw = raw.strip()
+    if raw in ("true", "false"):
+        return raw == "true"
+    try:
+        return int(raw)
+    except ValueError:
+        pass
+    try:
+        return float(raw)
+    except ValueError:
+        return raw
+
+
+def fmt(v) -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return str(v)
+
+
+def read_ini() -> dict:
+    out = {}
+    if INI.is_file():
+        for line in INI.read_text().splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                out[k.strip()] = parse_value(v)
+    return out
+
+
+def write_ini(values: dict) -> None:
+    CONF.mkdir(parents=True, exist_ok=True)
+    lines = ["# Written by the Serpantinum settings window (serp-settings). Loaded by",
+             "# ~/.config/hypr/config/serpantinum-user.lua in the Serpantinum session only."]
+    lines += [f"{k}={fmt(values[k])}" for k in sorted(values)]
+    tmp = INI.with_suffix(".tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    os.replace(tmp, INI)
+
+
+def run(*args, timeout=10) -> str:
+    try:
+        return subprocess.run(args, capture_output=True, text=True, timeout=timeout).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+FLOATED = HOME / ".cache/serp-settings/floated.json"   # windows already floating when Floating mode went on
+
+
+def float_existing(on: bool) -> None:
+    """Floating mode on: float every tiled window. Off: tile every floating window again,
+    except the ones that were floating before the mode went on (dialogs, your own floats) and pinned ones."""
+    try:
+        clients = [c for c in json.loads(run("hyprctl", "clients", "-j") or "[]") if c["workspace"]["id"] > 0]
+    except ValueError:
+        return
+    if on:
+        FLOATED.parent.mkdir(parents=True, exist_ok=True)
+        if not FLOATED.exists():
+            FLOATED.write_text(json.dumps([c["address"] for c in clients if c.get("floating")]))
+        targets, action = [c["address"] for c in clients if not c.get("floating")], "enable"
+    else:
+        try:
+            keep = set(json.loads(FLOATED.read_text()))
+        except (OSError, ValueError):
+            keep = None          # unknown: leave everything as it is
+        if keep is None:
+            return
+        targets = [c["address"] for c in clients if c.get("floating") and not c.get("pinned") and c["address"] not in keep]
+        action = "disable"
+        FLOATED.unlink(missing_ok=True)
+    for a in targets:
+        if re.fullmatch(r"0x[0-9a-f]+", a):
+            run("hyprctl", "dispatch", f'hl.dsp.window.float({{ action = "{action}", window = "address:{a}" }})')
+
+
+def dropterm_follow(keys) -> None:
+    """a showing drop-down terminal takes a new size or place at once; a new look (app, opacity) needs a fresh one."""
+    keys = [k for k in keys if k.startswith("look.dropterm")]
+    if not keys or not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return
+    tool = HOME / ".local/bin/serp-dropterm"
+    if any(k in ("look.dropterm_app", "look.dropterm_opacity", "look.dropterm") for k in keys):
+        run(str(tool), "restart")
+    else:
+        run(str(tool), "apply")
+
+
+def apply_live(rebuild=False, floating=None) -> None:
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and USER_LUA.is_file():
+        run("hyprctl", "eval", f'dofile("{USER_LUA}")')
+        if floating is not None:
+            float_existing(floating)
+        if rebuild:
+            bounce()
+
+
+def coerce(key: str, raw: str):
+    default = DEFAULTS.get(key)
+    if key not in DEFAULTS:
+        sys.exit(f"unknown key {key}")
+    v = parse_value(raw)
+    if isinstance(default, bool):
+        if not isinstance(v, bool):
+            sys.exit(f"{key} needs true/false")
+    elif isinstance(default, (int, float)) and not isinstance(default, bool):
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            sys.exit(f"{key} needs a number")
+        v = float(v) if isinstance(default, float) else int(round(v))
+    else:
+        v = str(raw).strip()
+        if not re.fullmatch(r"[A-Za-z0-9_.,:+%\- ]*", v):
+            sys.exit(f"{key}: unsupported characters")
+    if key in ENUMS and v not in ENUMS[key]:
+        sys.exit(f"{key}: must be one of {', '.join(map(str, ENUMS[key]))}")
+    if key in RANGES and not (RANGES[key][0] <= v <= RANGES[key][1]):
+        sys.exit(f"{key}: must be between {RANGES[key][0]} and {RANGES[key][1]}")
+    return v
+
+
+# ---------- read-only gathering ----------
+
+def desktop_entries():
+    """id -> (name, mime list, NoDisplay) for installed applications."""
+    dirs = [HOME / ".local/share/applications", Path("/usr/local/share/applications"), Path("/usr/share/applications")]
+    seen = {}
+    for d in dirs:
+        if not d.is_dir():
+            continue
+        for f in sorted(d.glob("*.desktop")):
+            if f.name in seen:
+                continue
+            cp = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                cp.read(f, encoding="utf-8")
+                e = cp["Desktop Entry"]
+            except (configparser.Error, KeyError, UnicodeDecodeError):
+                continue
+            seen[f.name] = (e.get("Name", f.stem), [m for m in e.get("MimeType", "").split(";") if m],
+                            e.get("NoDisplay", "false").lower() == "true")
+    return seen
+
+
+def default_apps():
+    entries = desktop_entries()
+    out = {}
+    for cat, (label, mimes) in APP_CATEGORIES.items():
+        current = run("xdg-mime", "query", "default", mimes[0])
+        opts = [{"id": i, "name": n} for i, (n, m, hidden) in entries.items() if any(x in m for x in mimes)]
+        opts.sort(key=lambda o: o["name"].lower())
+        out[cat] = {"label": label, "current": current,
+                    "currentName": entries.get(current, (current or "Not set",))[0], "options": opts}
+    return out
+
+
+def autostart_entries():
+    items = {}
+    for d in (Path("/etc/xdg/autostart"), AUTOSTART):
+        if not d.is_dir():
+            continue
+        for f in sorted(d.glob("*.desktop")):
+            cp = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                cp.read(f, encoding="utf-8")
+                e = cp["Desktop Entry"]
+            except (configparser.Error, KeyError, UnicodeDecodeError):
+                continue
+            only = e.get("OnlyShowIn", "")
+            if only and not any(x in only for x in ("Hyprland", "serpantinum", "wlroots")):
+                if f.name not in items:
+                    continue
+            items[f.name] = {"id": f.name, "name": e.get("Name", f.stem), "comment": e.get("Comment", ""),
+                             "enabled": e.get("Hidden", "false").lower() != "true"
+                             and e.get("X-GNOME-Autostart-enabled", "true").lower() != "false",
+                             "user": d == AUTOSTART}
+    return sorted(items.values(), key=lambda x: x["name"].lower())
+
+
+def cursor_themes():
+    names = set()
+    for d in (Path("/usr/share/icons"), HOME / ".local/share/icons", HOME / ".icons"):
+        if d.is_dir():
+            names.update(p.parent.name for p in d.glob("*/cursors"))
+    return sorted(names, key=str.lower)
+
+
+def keybinds():
+    out = []
+    path = HOME / ".config/hypr/config/keybinds.lua"
+    if not path.is_file():
+        return out
+    pat = re.compile(r'hl\.bind\(\s*(.+?)\s*,\s*hl\.dsp\.(\w+(?:\.\w+)*)\((.*)\)\s*(?:,.*)?\)\s*$')
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line.startswith("hl.bind("):
+            continue
+        m = pat.match(line)
+        if not m:
+            continue
+        keys = m.group(1).replace('mainMod .. " + ', "SUPER + ").replace('"', "").replace(" .. ", "")
+        keys = keys.replace("mainMod", "SUPER").replace("  ", " ").strip()
+        action, arg = m.group(2), m.group(3).strip().strip('"')
+        if keys.endswith("+ key") or keys == "key":
+            if "move" in arg:
+                out.append({"keys": "SUPER + SHIFT + 1-0", "action": "Move window to workspace 1-10"})
+            else:
+                out.append({"keys": "SUPER + 1-0", "action": "Go to workspace 1-10"})
+            continue
+        out.append({"keys": keys.replace("mouse:272", "Left click").replace("mouse:273", "Right click")
+                    .replace("SUPER + SUPER_L", "SUPER (tap)").replace("RETURN", "Enter").replace("SPACE", "Space")
+                    .replace("XF86PowerOff", "Power button").replace("XF86AudioMicMute", "Mic mute key")
+                    .replace("XF86MonBrightness", "Brightness ").replace("XF86Audio", "Media ")
+                    .replace("RaiseVolume", "Vol+").replace("LowerVolume", "Vol-"),
+                    "action": describe(action, arg)})
+    return out
+
+
+DIRS = {"l": "left", "r": "right", "u": "up", "d": "down"}
+EXEC_NAMES = [
+    ("serpantinum msg toggle ", "Open or close the {} panel"), ("serpantinum screenshot --full --edit", "Screenshot of the whole screen, then edit"),
+    ("serpantinum screenshot --full", "Screenshot of the whole screen"), ("serpantinum screenshot --edit", "Screenshot an area, then edit"),
+    ("serpantinum screenshot", "Screenshot an area"), ("serpantinum lock", "Lock the screen"), ("serpantinum reload", "Reload the shell"),
+    ("serpantinum msg bar autohide", "Toggle bar auto-hide"), ("serpantinum volume raise", "Volume up"),
+    ("serpantinum volume lower", "Volume down"), ("serpantinum volume mute-toggle", "Mute"), ("serpantinum volume mic-toggle", "Mute microphone"),
+    ("serpantinum brightness raise", "Brightness up"), ("serpantinum brightness lower", "Brightness down"),
+    ("playerctl play-pause", "Play / pause media"), ("playerctl next", "Next track"), ("playerctl previous", "Previous track"),
+    ("serp-hub toggle", "Open the session hub"), ("serp-hub display", "Display menu in the session hub"),
+]
+
+
+def describe(action, arg):
+    if action == "exec_cmd":
+        if arg == "terminal":
+            return "Open the terminal"
+        for prefix, label in EXEC_NAMES:
+            if prefix in arg:
+                rest = arg.split(prefix, 1)[1].strip() if "{}" in label else ""
+                return label.format(rest)
+        return "Open " + arg.split("/")[-1].split()[0]
+    m = re.search(r'direction\s*=\s*"(\w+)"', arg)
+    direction = DIRS.get(m.group(1), m.group(1)) if m else ""
+    if action == "layout":
+        return {"cyclenext": "Next window (monocle / master)", "cycleprev": "Previous window (monocle / master)",
+                "togglesplit": "Flip split: side by side / stacked (dwindle)",
+                "swapwithmaster": "Swap with the main window (master)"}.get(arg, "Layout: " + arg)
+    if action == "window.drag":
+        return "Move a window with the mouse"
+    if action == "window.resize":
+        if "relative" in arg:
+            x = re.search(r"x\s*=\s*(-?\d+)", arg); y = re.search(r"y\s*=\s*(-?\d+)", arg)
+            dx, dy = int(x.group(1)) if x else 0, int(y.group(1)) if y else 0
+            what = ("wider" if dx > 0 else "narrower") if dx else ("taller" if dy > 0 else "shorter")
+            return f"Make window {what}"
+        return "Resize a window with the mouse"
+    if action == "window.move" and direction:
+        return f"Move window {direction}"
+    if action == "focus" and direction:
+        return "Focus the window " + {"up": "above", "down": "below"}.get(direction, f"to the {direction}")
+    if action == "window.close":
+        return "Close window"
+    if action == "window.float":
+        return "Float / tile window"
+    if action == "window.fullscreen":
+        return "Maximize window" if "maximized" in arg else "Fullscreen window"
+    return (action.replace(".", " ").replace("_", " ") + (f" {arg}" if arg else "")).capitalize()
+
+
+def dedupe(rows):
+    seen, out = set(), []
+    for r in rows:
+        k = (r["keys"], r["action"])
+        if k not in seen:
+            seen.add(k); out.append(r)
+    return out
+
+
+def fonts():
+    fams = run("fc-list", "--format", "%{family[0]}\n").splitlines()
+    ui = run("gsettings", "get", "org.gnome.desktop.interface", "font-name").strip("'")
+    mono = run("gsettings", "get", "org.gnome.desktop.interface", "monospace-font-name").strip("'")
+    def split(v):
+        m = re.match(r"(.*?)\s+(\d+(?:\.\d+)?)$", v.strip())
+        return (m.group(1).strip(), float(m.group(2))) if m else (v.strip(), 10.0)
+    return {"families": sorted({f for f in fams if f}, key=str.lower),
+            "ui": dict(zip(("family", "size"), split(ui))), "mono": dict(zip(("family", "size"), split(mono)))}
+
+
+def snapshots():
+    out = run("snapper", "-c", "home", "--csvout", "list", "--columns", "number,date,description")
+    rows = [r.split(",", 2) for r in out.splitlines()[1:] if r and not r.startswith("0,")]
+    return {"count": len(rows), "latest": rows[-1][1] if rows else "", "latestDescription": rows[-1][2] if rows else ""}
+
+
+def serpantinum_autoupdate():
+    try:
+        d = json.loads((HOME / ".config/serpantinum/settings.json").read_text())
+        return bool(d.get("general", {}).get("autoUpdate", True))
+    except (OSError, ValueError):
+        return True
+
+
+def live_option(key):
+    """Current value of a hypr.ini key as Hyprland has it, or None if it has no Hyprland option."""
+    top = key.split(".", 1)[0]
+    if top not in ("general", "decoration", "input", "misc", "render", "cursor", "dwindle", "master", "scrolling", "layout") and key != "motion.enabled":
+        return None
+    name = "animations:enabled" if key == "motion.enabled" else key.replace(".", ":")
+    if key.startswith("cursor."):
+        return None
+    try:
+        d = json.loads(run("hyprctl", "getoption", name, "-j") or "{}")
+    except ValueError:
+        return None
+    if "vec2" in d:
+        return " ".join(str(int(round(float(n)))) for n in d["vec2"])
+    for t in ("bool", "int", "float", "str"):
+        if t in d:
+            return d[t]
+    if "css" in d:
+        try:
+            return int(str(d["css"]).split()[0])
+        except ValueError:
+            return None
+    return None
+
+
+def cmd_get():
+    hypr = dict(DEFAULTS)
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        for key, default in DEFAULTS.items():
+            v = live_option(key)
+            if v is None:
+                continue
+            if isinstance(default, bool):
+                v = bool(v)
+            elif isinstance(default, float):
+                v = float(v)
+            hypr[key] = v
+    hypr.update(read_ini())
+    if not hypr.get("cursor.theme"):
+        hypr["cursor.theme"] = run("gsettings", "get", "org.gnome.desktop.interface", "cursor-theme").strip("'")
+    data = {
+        "hypr": hypr,
+        "power": run("powerprofilesctl", "get"),
+        "cursors": cursor_themes(),
+        "autostart": autostart_entries(),
+        "apps": default_apps(),
+        "keybinds": dedupe(keybinds()),
+        "fonts": fonts(),
+        "snapshots": snapshots(),
+        "overlays": [l.strip() for l in run(str(HOME / ".local/bin/serp-overlay"), "status").splitlines()[1:] if l.startswith("  ") and not l.startswith("   ")],
+        "autoUpdate": serpantinum_autoupdate(),
+        "guardRunning": bool(run("pgrep", "-f", "chroma-guard")),
+    }
+    print(json.dumps(data))
+
+
+def lua_value(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    return '"' + str(v).replace("\\", "").replace('"', "") + '"'
+
+
+def load_baseline():
+    try:
+        return json.loads(BASELINE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def cmd_set(key, raw):
+    vals = read_ini()
+    value = coerce(key, raw)
+    base = load_baseline()
+    if key not in base and key not in vals:
+        live = live_option(key) if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") else None
+        if live is not None:
+            base[key] = live
+            CONF.mkdir(parents=True, exist_ok=True)
+            BASELINE.write_text(json.dumps(base, indent=1, sort_keys=True) + "\n")
+    vals[key] = value
+    write_ini(vals)
+    apply_live(rebuild=needs_bounce(key), floating=value if key == "tiling.float_all" else None)
+    dropterm_follow([key])
+    if key.startswith("cursor.") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        merged = dict(DEFAULTS); merged.update(vals)
+        if merged["cursor.theme"]:
+            run("hyprctl", "setcursor", merged["cursor.theme"], str(merged["cursor.size"]))
+            run("gsettings", "set", "org.gnome.desktop.interface", "cursor-theme", merged["cursor.theme"])
+            run("gsettings", "set", "org.gnome.desktop.interface", "cursor-size", str(merged["cursor.size"]))
+            sync_toolkit()
+
+
+def sync_toolkit():
+    """gsettings is what GTK reads on Wayland; X11 (XWayland) apps read settings.ini and the default cursor
+    theme instead. Copy the gsettings values there so every app shows the same theme, icons, cursor and font."""
+    def gs(key):
+        return run("gsettings", "get", "org.gnome.desktop.interface", key).strip().strip("'")
+    vals = {"gtk-theme-name": gs("gtk-theme"), "gtk-icon-theme-name": gs("icon-theme"),
+            "gtk-cursor-theme-name": gs("cursor-theme"), "gtk-cursor-theme-size": gs("cursor-size"),
+            "gtk-font-name": gs("font-name")}
+    vals = {k: v for k, v in vals.items() if v and "No such" not in v}
+    for v in ("3.0", "4.0"):
+        path = HOME / f".config/gtk-{v}/settings.ini"
+        ini = configparser.ConfigParser(interpolation=None)
+        ini.optionxform = str
+        if path.is_file():
+            ini.read(path)
+        if not ini.has_section("Settings"):
+            ini.add_section("Settings")
+        for k, val in vals.items():
+            ini.set("Settings", k, val)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w") as f:
+            ini.write(f, space_around_delimiters=False)
+    cur = vals.get("gtk-cursor-theme-name")
+    if cur:
+        d = HOME / ".local/share/icons/default"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "index.theme").write_text(f"[Icon Theme]\nName=Default\nComment=Default cursor (set by serp-settings)\nInherits={cur}\n")
+
+
+def cmd_setmany(pairs):
+    """set several keys in one go (a tiling preset is a layout plus one option)."""
+    if not pairs or len(pairs) % 2:
+        sys.exit("setmany KEY VALUE [KEY VALUE ...]")
+    vals = read_ini()
+    base = load_baseline()
+    keys = pairs[0::2]
+    for key, raw in zip(keys, pairs[1::2]):
+        value = coerce(key, raw)
+        if key not in base and key not in vals and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+            live = live_option(key)
+            if live is not None:
+                base[key] = live
+        vals[key] = value
+    CONF.mkdir(parents=True, exist_ok=True)
+    BASELINE.write_text(json.dumps(base, indent=1, sort_keys=True) + "\n")
+    write_ini(vals)
+    fl = None
+    if "tiling.float_all" in keys:
+        fl = vals["tiling.float_all"]
+    apply_live(rebuild=any(needs_bounce(k) for k in keys), floating=fl)
+    dropterm_follow(keys)
+
+
+def cmd_reset(key):
+    vals = read_ini()
+    vals.pop(key, None)
+    write_ini(vals)
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return
+    base = load_baseline()
+    if key.startswith("motion.") and LOOK_LUA.is_file():
+        # the shipped motion lives in serpantinum-look.lua: re-run it, then the remaining user values
+        run("hyprctl", "eval", f'dofile("{LOOK_LUA}")')
+    elif key in base:
+        name = "animations.enabled" if key == "motion.enabled" else key
+        parts = name.split(".")
+        lua = "".join(f"{p} = {{ " for p in parts[:-1]) + f"{parts[-1]} = {lua_value(base[key])}" + " }" * (len(parts) - 1)
+        run("hyprctl", "eval", f"hl.config({{ {lua} }})")
+    apply_live(rebuild=needs_bounce(key), floating=False if key == "tiling.float_all" else None)
+
+
+def cmd_autostart(entry_id, state):
+    if not re.fullmatch(r"[\w.\-]+\.desktop", entry_id):
+        sys.exit("bad id")
+    AUTOSTART.mkdir(parents=True, exist_ok=True)
+    target = AUTOSTART / entry_id
+    if not target.exists():
+        src = Path("/etc/xdg/autostart") / entry_id
+        if not src.is_file():
+            sys.exit("no such entry")
+        shutil.copyfile(src, target)
+    text = target.read_text()
+    text = re.sub(r"(?m)^Hidden=.*\n?", "", text)
+    if state == "off":
+        text = text.replace("[Desktop Entry]\n", "[Desktop Entry]\nHidden=true\n", 1)
+    target.write_text(text)
+
+
+def cmd_app(cat, desktop_id):
+    if cat not in APP_CATEGORIES or not re.fullmatch(r"[\w.\-]+\.desktop", desktop_id):
+        sys.exit("bad category or id")
+    if desktop_id not in desktop_entries():
+        sys.exit("no such application")
+    for mime in APP_CATEGORIES[cat][1]:
+        run("xdg-mime", "default", desktop_id, mime)
+
+
+def cmd_font(kind, family, size):
+    if kind not in ("ui", "mono") or not re.fullmatch(r"[\w .\-]+", family):
+        sys.exit("bad font")
+    size = float(size)
+    key = "font-name" if kind == "ui" else "monospace-font-name"
+    run("gsettings", "set", "org.gnome.desktop.interface", key, f"{family} {size:g}")
+    qt = HOME / ".config/qt6ct/qt6ct.conf"
+    if qt.is_file():
+        name = "general" if kind == "ui" else "fixed"
+        text = qt.read_text()
+        spec = f'{name}="{family},{size:g},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"'
+        if re.search(rf"(?m)^{name}=", text):
+            text = re.sub(rf"(?m)^{name}=.*$", spec, text)
+        elif "[Fonts]" in text:
+            text = text.replace("[Fonts]\n", f"[Fonts]\n{spec}\n", 1)
+        else:
+            text += f"\n[Fonts]\n{spec}\n"
+        qt.write_text(text)
+    sync_toolkit()
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help"):
+        print(__doc__); return
+    cmd = a[0]
+    if cmd == "get":
+        cmd_get()
+    elif cmd == "set" and len(a) == 3:
+        cmd_set(a[1], a[2])
+    elif cmd == "setmany" and len(a) >= 3:
+        cmd_setmany(a[1:])
+    elif cmd == "reset" and len(a) == 2:
+        cmd_reset(a[1])
+    elif cmd == "power" and len(a) == 2 and a[1] in ("power-saver", "balanced", "performance"):
+        run("powerprofilesctl", "set", a[1])
+    elif cmd == "autostart" and len(a) == 3 and a[2] in ("on", "off"):
+        cmd_autostart(a[1], a[2])
+    elif cmd == "app" and len(a) == 3:
+        cmd_app(a[1], a[2])
+    elif cmd == "font" and len(a) == 4:
+        cmd_font(a[1], a[2], a[3])
+    elif cmd == "sync-toolkit":
+        sync_toolkit()
+    elif cmd == "snapshot":
+        print(run("snapper", "-c", "home", "create", "-d", "from Serpantinum settings", "--print-number", timeout=60))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
