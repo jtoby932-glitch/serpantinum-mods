@@ -114,9 +114,17 @@ ShellRoot {
         Rectangle {
             anchors.fill: parent
             color: "#000000"
-            opacity: root.open ? 0.38 : 0
+            // Hyprland only blurs this layer while it is over 20% opaque (ignore_alpha), so on closing the backdrop
+            // is held for a moment and then fades quickly: the blur leaves with the menu instead of snapping off
+            // while the menu is still on screen.
+            opacity: (root.open || dimHold.running) ? 0.38 : 0
+            Timer { id: dimHold; interval: 170 }
+            Connections {
+                target: root
+                function onOpenChanged() { if (!root.open) dimHold.restart(); }
+            }
             Behavior on opacity {
-                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
             }
             MouseArea {
                 anchors.fill: parent
