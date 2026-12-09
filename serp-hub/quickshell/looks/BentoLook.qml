@@ -48,6 +48,7 @@ Item {
             scale: 0.9 + 0.1 * k
             border.width: 1
             border.color: Qt.rgba(look.theme.accent.r, look.theme.accent.g, look.theme.accent.b, 0.35)
+            HubSheen { on: look.hub.finish; radius: 28 }
             gradient: Gradient {
                 GradientStop { position: 0; color: Qt.tint(look.theme.surface, Qt.rgba(look.theme.accent.r, look.theme.accent.g, look.theme.accent.b, 0.3)) }
                 GradientStop { position: 1; color: Qt.rgba(look.theme.bg.r, look.theme.bg.g, look.theme.bg.b, 0.96) }
@@ -118,6 +119,7 @@ Item {
                 border.width: selected ? 0 : 1
                 border.color: look.theme.border
                 Behavior on color { ColorAnimation { duration: 160 } }
+                HubSheen { on: look.hub.finish; radius: 24; wash: 0.04; strength: 0.8 }
                 Text {
                     x: 16; y: 16
                     text: tile.modelData.icon || ""

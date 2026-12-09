@@ -74,6 +74,7 @@ Item {
         border.width: 2
         border.color: Qt.rgba(look.theme.accent.r, look.theme.accent.g, look.theme.accent.b, 0.55)
         MouseArea { anchors.fill: parent }
+        HubSheen { on: look.hub.finish; radius: disc.radius; lit: false; wash: 0.05 }
         // Serpantinum's mark behind the clock; it turns with the lit arc as the selection goes round
         SerpLogo {
             anchors.centerIn: parent

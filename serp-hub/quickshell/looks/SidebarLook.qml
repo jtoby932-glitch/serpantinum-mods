@@ -38,6 +38,7 @@ Item {
         border.width: 1
         border.color: Qt.rgba(look.theme.accent.r, look.theme.accent.g, look.theme.accent.b, 0.3)
         MouseArea { anchors.fill: parent }
+        HubSheen { on: look.hub.finish; radius: 28; wash: 0.02 }
 
         // a soft glow of the accent in the top corner
         Rectangle {
@@ -155,6 +156,16 @@ Item {
             }
         }
 
+        // refined finish: the empty lower half carries a faint, slowly turning Serpantinum mark (hidden when music shows)
+        SerpLogo {
+            visible: look.hub.finish && !nowPlaying.has
+            width: parent.width * 0.62; height: width
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: list.y + list.height + Math.max(30, (parent.height - list.y - list.height - height) / 2 - 20)
+            tint: look.theme.accent
+            opacity: 0.07 * look.cascade
+            RotationAnimation on rotation { from: 0; to: 360; duration: 90000; loops: Animation.Infinite; running: look.hub.active && look.hub.anim !== "off" }
+        }
         NowPlaying {
             id: nowPlaying
             theme: look.theme

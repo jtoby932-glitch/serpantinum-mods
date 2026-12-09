@@ -23,6 +23,7 @@ Item {
         color: Qt.rgba(look.theme.bg.r, look.theme.bg.g, look.theme.bg.b, 0.94)
         border.color: look.theme.border
         border.width: 1
+        HubSheen { on: look.hub.finish; radius: card.radius; wash: 0.025 }
         opacity: look.hub.active ? 1 : 0
         scale: look.hub.active ? 1 : 0.93
         Behavior on opacity { NumberAnimation { duration: look.hub.dur(220); easing.type: Easing.OutCubic } }
@@ -91,8 +92,10 @@ Item {
                     color: confirming ? Qt.rgba(look.theme.danger.r, look.theme.danger.g, look.theme.danger.b, 0.25)
                          : selected ? look.theme.surfaceHi : look.theme.surface
                     border.width: 2
-                    border.color: confirming ? look.theme.danger : selected ? look.theme.accent : "transparent"
+                    border.color: confirming ? look.theme.danger : selected ? look.theme.accent
+                                 : (look.hub.finish ? Qt.rgba(look.theme.border.r, look.theme.border.g, look.theme.border.b, 0.7) : "transparent")
                     Behavior on color { ColorAnimation { duration: 180 } }
+                    HubSheen { on: look.hub.finish; radius: 22; wash: parent.selected ? 0.06 : 0.035; strength: 0.8 }
                     Behavior on border.color { ColorAnimation { duration: 180 } }
 
                     scale: mouse.pressed ? 0.94 : (selected ? 1.04 : 1)

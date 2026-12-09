@@ -40,6 +40,7 @@ Item {
         return k;
     }
     property bool failed: false
+    property bool finish: true        // look.finish: refined edges (true) or the original flat ones
     readonly property string lookFile: (!hub.failed && hub.looks[hub.lookName]) ? hub.looks[hub.lookName] : "GridLook.qml"
     function dur(ms) { return hub.anim === "off" ? 0 : (hub.anim === "calm" ? ms * 1.6 : ms); }
 
@@ -54,6 +55,7 @@ Item {
             let g = (k, d) => { let m = t.match(new RegExp("^look\\." + k + "=(.*)$", "m")); return m ? m[1].trim() : d; };
             let n = g("hub_style", "grid");
             hub.anim = g("hub_anim", "full");
+            hub.finish = g("finish", "refined") !== "original";
             hub.wasd = g("nav_wasd", "true") !== "false";
             if (n !== hub.lookName) { hub.failed = false; hub.lookName = n; }
         }

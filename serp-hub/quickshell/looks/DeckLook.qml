@@ -127,6 +127,7 @@ Item {
                     border.width: card.selected ? 2 : 1
                     border.color: card.confirming ? look.theme.danger : card.selected ? look.theme.accent : look.theme.border
                     Behavior on border.color { ColorAnimation { duration: 160 } }
+                    HubSheen { on: look.hub.finish; radius: 26; strength: 0.9 }
                     gradient: Gradient {
                         GradientStop { position: 0; color: card.selected ? Qt.tint(look.theme.surfaceHi, Qt.rgba(look.theme.accent.r, look.theme.accent.g, look.theme.accent.b, card.confirming ? 0 : 0.22)) : look.theme.surfaceHi }
                         GradientStop { position: 1; color: look.theme.bg }

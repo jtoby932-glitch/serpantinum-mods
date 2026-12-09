@@ -59,6 +59,7 @@ Item {
         color: Qt.rgba(look.theme.bg.r, look.theme.bg.g, look.theme.bg.b, 0.9)
         border.width: 1
         border.color: Qt.rgba(look.theme.accent.r, look.theme.accent.g, look.theme.accent.b, 0.35)
+        HubSheen { on: look.hub.finish; radius: 30; wash: 0.03 }
         Behavior on width { NumberAnimation { duration: look.hub.dur(280); easing.type: Easing.OutCubic } }
         MouseArea { anchors.fill: parent }
         // a sheen along the top edge
