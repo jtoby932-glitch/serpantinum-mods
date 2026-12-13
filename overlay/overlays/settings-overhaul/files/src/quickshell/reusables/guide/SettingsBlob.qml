@@ -14,9 +14,13 @@ Rectangle {
 
     default property alias content: blobCol.data
 
-    // settings-overhaul: the blob no longer paints one shared panel; each row inside is its own card.
-    radius: root.cornerRadius
-    color: "transparent"
+    // settings-overhaul: look.settings_rows=grouped (default) paints one panel per section with thin dividers
+    // between rows; cards leaves the blob bare and each row inside is its own card.
+    readonly property bool grouped: SerpLook.groupedRows
+    radius: grouped ? Math.min(ThemeBackend.borderRadius + Scaler.s(4), Scaler.s(18)) : root.cornerRadius
+    color: grouped ? Qt.alpha(ThemeBackend.surface0, 0.5) : "transparent"
+    border.width: grouped ? 1 : 0
+    border.color: Qt.alpha(ThemeBackend.text, 0.07)
     clip: true
 
     implicitHeight: blobCol.implicitHeight
@@ -26,7 +30,7 @@ Rectangle {
         id: blobGlass
         anchors.fill: parent
         radius: root.cornerRadius
-        allowed: false
+        allowed: root.grouped
         tintColor: ThemeBackend.surface0
         tintAmount: 0.26
     }
@@ -37,6 +41,6 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        spacing: Scaler.s(6)
+        spacing: root.grouped ? 0 : Scaler.s(6)
     }
 }

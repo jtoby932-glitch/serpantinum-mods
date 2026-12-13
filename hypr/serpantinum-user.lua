@@ -50,6 +50,43 @@ if not _G.serpFloatAll then
 end
 _G.serpFloatAll:set_enabled(v["tiling.float_all"] == true)
 
+-- Floating placement: when everything floats, a new window is kept clear of the bar (the monitor's reserved
+-- edges) and, with tiling.float_size = shapes (default), opens as one of a set of landscape / portrait / square
+-- sizes, staggered so windows don't all stack full-screen in the same spot. "app" keeps the app's own size.
+_G.serpFloatOn = v["tiling.float_all"] == true
+_G.serpFloatShapes = (v["tiling.float_size"] or "shapes") ~= "app"
+if not _G.serpFloatSub then
+  _G.serpFloatSub = hl.on("window.open", function(w)
+    if not _G.serpFloatOn or not w or not w.floating or not w.monitor then return end
+    if w.class == "serp-dropterm" or (w.workspace and w.workspace.special) then return end
+    local m, r = w.monitor, w.monitor.reserved or {}
+    local gap = 16
+    local ux = m.x + (r.left or 0) + gap
+    local uy = m.y + (r.top or 0) + gap
+    local uw = m.width - (r.left or 0) - (r.right or 0) - 2 * gap
+    local uh = m.height - (r.top or 0) - (r.bottom or 0) - 2 * gap
+    local ww, wh = w.size.x or 0, w.size.y or 0
+    local px, py = w.at.x or ux, w.at.y or uy
+    local small = ww > 0 and ww < uw * 0.3 and wh < uh * 0.3     -- dialogs and pickers keep their size
+    if _G.serpFloatShapes and not small then
+      local n = 0
+      if w.workspace then for _, o in ipairs(w.workspace:get_windows()) do if o.floating and o.address ~= w.address then n = n + 1 end end end
+      local shapes = { {0.52, 0.64}, {0.34, 0.72}, {"sq", 0.56}, {0.62, 0.50}, {0.40, 0.46}, {"sq", 0.44} }
+      local spots  = { {0, 0}, {-0.2, -0.12}, {0.2, 0.1}, {-0.14, 0.16}, {0.22, -0.14}, {0.04, 0.12} }
+      local sh, sp = shapes[n % #shapes + 1], spots[n % #spots + 1]
+      if sh[1] == "sq" then wh = math.floor(uh * sh[2]); ww = wh else ww = math.floor(uw * sh[1]); wh = math.floor(uh * sh[2]) end
+      px = ux + (uw - ww) / 2 + sp[1] * uw
+      py = uy + (uh - wh) / 2 + sp[2] * uh
+    end
+    ww, wh = math.min(ww, uw), math.min(wh, uh)
+    px = math.floor(math.max(ux, math.min(px, ux + uw - ww)))
+    py = math.floor(math.max(uy, math.min(py, uy + uh - wh)))
+    local sel = "address:" .. w.address
+    hl.dispatch(hl.dsp.window.resize({ x = ww, y = wh, window = sel }))
+    hl.dispatch(hl.dsp.window.move({ x = px, y = py, window = sel }))
+  end)
+end
+
 -- Motion: same curves as serpantinum-look.lua, speeds scaled (higher "speed" setting = faster).
 if v["motion.speed"] or v["motion.window_style"] or v["motion.workspace_style"] then
   local k = tonumber(v["motion.speed"]) or 1.0
@@ -122,6 +159,16 @@ do
   pcall(function() _G.serpHubBlur:set_enabled(v["look.hub_blur"] ~= false) end)
 end
 
+-- Frosted glass behind the island (Settings > Island > Dashboard > Background: Glass or Clear). Only the island's own
+-- shape is blurred: ignore_alpha skips its soft glow and the empty parts of its window.
+do
+  if not _G.serpIslandBlur then
+    _G.serpIslandBlur = hl.layer_rule({ name = "serp-island-blur", match = { namespace = "^serpantinum-island$" }, blur = true, ignore_alpha = 0.25 })
+  end
+  local sf = v["look.island_surface"]
+  pcall(function() _G.serpIslandBlur:set_enabled(sf == "glass" or sf == "clear") end)
+end
+
 -- Deep focus (Super+O): a timed session in the island (shown or hidden) that turns on Do Not Disturb and
 -- dims the windows you are not using, then puts both back. Length: look.island_deep_min (default 50).
 do
@@ -143,28 +190,6 @@ do
     local q = "qs -c serp-hub ipc call switcher "
     table.insert(_G.serpSwitchBinds, hl.bind("ALT + Tab", hl.dsp.exec_cmd(q .. "next"), { description = "Switch windows" }))
     table.insert(_G.serpSwitchBinds, hl.bind("ALT + SHIFT + Tab", hl.dsp.exec_cmd(q .. "prev"), { description = "Switch windows (back)" }))
+    table.insert(_G.serpSwitchBinds, hl.bind("ALT + ALT_L", hl.dsp.exec_cmd(q .. "release"), { release = true }))
   end
-end
-
--- Super menu (serp-hub): tap the Super key on its own; the display switcher is on Super + Alt + M.
-do
-  for _, b in ipairs(_G.serpHubBinds or {}) do pcall(function() b:remove() end) end
-  _G.serpHubBinds = {}
-  pcall(hl.unbind, "SUPER + SUPER_L"); pcall(hl.unbind, "SUPER + ALT + M")
-  local hub = os.getenv("HOME") .. "/.local/bin/serp-hub "
-  table.insert(_G.serpHubBinds, hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd(hub .. "toggle"), { release = true, description = "Super menu" }))
-  table.insert(_G.serpHubBinds, hl.bind("SUPER + ALT + M", hl.dsp.exec_cmd(hub .. "display"), { description = "Display switcher" }))
-end
-
--- Start the Super menu process (also runs Alt+Tab and the drop-down guard) and the border colour sync at login.
-hl.on("hyprland.start", function()
-  hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/serp-hub start")
-  hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/serp-border-sync")
-end)
-
--- Notification centre on Super + Shift + N.
-do
-  if _G.serpNotifBind then pcall(function() _G.serpNotifBind:remove() end); _G.serpNotifBind = nil end
-  pcall(hl.unbind, "SUPER + SHIFT + N")
-  _G.serpNotifBind = hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd("serpantinum msg toggle notifications"), { description = "Notification centre" })
 end

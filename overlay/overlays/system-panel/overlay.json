@@ -10,7 +10,15 @@
       "base_sha256": "5292929183c0b03429259a53c248fadeedd722c71893f2db98cd639ff51cf928",
       "base": "base/src/quickshell/syspanel/SystemPanelQuickActions.qml",
       "ours": "files/src/quickshell/syspanel/SystemPanelQuickActions.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/7c824a67fc8a/base/src/quickshell/syspanel/SystemPanelQuickActions.qml",
+          "ours": "variants/7c824a67fc8a/files/src/quickshell/syspanel/SystemPanelQuickActions.qml",
+          "base_sha256": "7c824a67fc8a279413e2098698f7b02adee4ac20f995c0d68f68902ffab6050b",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/syspanel/SystemPanelSliders.qml",
@@ -18,7 +26,15 @@
       "base_sha256": "510ce351fcbc92fffa170700674b1bf6d7f64f16cc27bf4a13c0b11c0f29dd02",
       "base": "base/src/quickshell/syspanel/SystemPanelSliders.qml",
       "ours": "files/src/quickshell/syspanel/SystemPanelSliders.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/1083db985ae5/base/src/quickshell/syspanel/SystemPanelSliders.qml",
+          "ours": "variants/1083db985ae5/files/src/quickshell/syspanel/SystemPanelSliders.qml",
+          "base_sha256": "1083db985ae5673c8678ae04ff8ac09664427a69808c636d94216aa7add5bf61",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/singletons/system/Brightness.qml",

@@ -10,7 +10,15 @@
       "base_sha256": "c1bc4ca56e33d0472e8bc571535ea4dc0bf8dbc10ff32f0a9350bc862903e410",
       "base": "base/src/quickshell/notifications/Notification.qml",
       "ours": "files/src/quickshell/notifications/Notification.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/1416e255bd8f/base/src/quickshell/notifications/Notification.qml",
+          "ours": "variants/1416e255bd8f/files/src/quickshell/notifications/Notification.qml",
+          "base_sha256": "1416e255bd8f2d1e4c6d6d724980fbe54637a51e3138ea310b5f93332ec4ced1",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/reusables/display/NotificationBox.qml",
@@ -18,7 +26,15 @@
       "base_sha256": "40321ce1e5713caefb1ca05d5695e25f8b003a14db02963b2479db8c85a44c0e",
       "base": "base/src/quickshell/reusables/display/NotificationBox.qml",
       "ours": "files/src/quickshell/reusables/display/NotificationBox.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/8b46afbd2041/base/src/quickshell/reusables/display/NotificationBox.qml",
+          "ours": "variants/8b46afbd2041/files/src/quickshell/reusables/display/NotificationBox.qml",
+          "base_sha256": "8b46afbd20411f97b5d1d2d154765d10a3719e8c8d142d606e624bb7987abcd0",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/guide/notifications/NotificationsStyleSection.qml",

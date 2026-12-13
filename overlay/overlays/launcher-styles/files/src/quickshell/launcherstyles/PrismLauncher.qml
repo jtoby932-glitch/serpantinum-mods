@@ -73,6 +73,7 @@ Item {
                 anchors.margins: Math.max(1.5, pr.s(1.6))
                 radius: height / 2
                 color: Qt.alpha(ThemeBackend.base, 0.94)
+                SerpSheen { radius: barBody.radius; wash: 0.035 }
             }
             // the light band, kept inside the bar's rounded shape
             Item {
@@ -168,7 +169,7 @@ Item {
             visible: !pr.typing
             anchors.top: bar.bottom; anchors.topMargin: pr.s(26)
             width: parent.width
-            height: grid.height
+            height: grid.y + grid.height    // the grid sits below the "MOST USED" label
             Text {
                 id: freqLabel
                 text: "MOST USED"
@@ -215,8 +216,9 @@ Item {
                             radius: pr.s(22)
                             color: tile.sel ? Qt.alpha(pr.acc, 0.22) : Qt.alpha(ThemeBackend.base, 0.86)
                             border.width: tile.sel ? Math.max(2, pr.s(2)) : 1
-                            border.color: tile.sel ? pr.acc : Qt.alpha(pr.acc, 0.18)
+                            border.color: tile.sel ? pr.acc : Qt.alpha(pr.acc, SerpLook.finishRefined ? 0.26 : 0.18)
                             Behavior on color { ColorAnimation { duration: 160 } }
+                            SerpSheen { radius: tileBg.radius; wash: tile.sel ? 0.07 : 0.04; tint: tile.sel ? Qt.lighter(pr.acc, 1.4) : "white" }
                             scale: tile.sel ? 1.04 : 1
                             Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
                         }
@@ -242,7 +244,7 @@ Item {
                             text: tile.modelData.name
                             elide: Text.ElideRight
                             font.family: ThemeBackend.fontFamily; font.pixelSize: pr.s(13); font.weight: tile.sel ? Font.Bold : Font.Medium
-                            color: tile.sel ? pr.acc : ThemeBackend.text
+                            color: tile.sel ? (SerpLook.finishRefined ? Qt.lighter(pr.acc, 1.35) : pr.acc) : ThemeBackend.text
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -350,8 +352,9 @@ Item {
                         color: card.isTop ? Qt.alpha(Qt.tint(ThemeBackend.base, Qt.alpha(pr.acc, 0.16)), 0.95)
                                         : (card.sel ? Qt.alpha(Qt.tint(ThemeBackend.base, Qt.alpha(pr.acc, 0.1)), 0.96) : Qt.alpha(ThemeBackend.base, 0.86))
                         border.width: card.sel ? 0 : 1
-                        border.color: Qt.alpha(pr.acc, 0.12)
+                        border.color: Qt.alpha(pr.acc, SerpLook.finishRefined ? 0.2 : 0.12)
                         clip: true
+                        SerpSheen { radius: cardBg.radius; wash: 0.03; strength: card.sel ? 1.2 : 0.8 }
                         // a glint runs across the chosen card
                         Rectangle {
                             visible: card.sel

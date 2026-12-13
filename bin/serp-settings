@@ -6,6 +6,7 @@ loaded by ~/.config/hypr/config/serpantinum-user.lua, so they only affect the Se
 Changes are applied live by re-running that Lua file through `hyprctl eval` (no config reload).
 
   serp-settings get                   JSON with everything the pages show
+  serp-settings get KEY               just that value (its default if unset)
   serp-settings set KEY VALUE         set a hypr.ini key and apply it live
   serp-settings setmany K V [K V ..]  set several keys at once (tiling presets)
   serp-settings reset KEY             remove a key (back to the default)
@@ -40,7 +41,7 @@ DEFAULTS = {
     "misc.vrr": 2, "render.direct_scanout": 2,
     "motion.enabled": True, "motion.speed": 1.0, "motion.window_style": "popin", "motion.workspace_style": "slide",
     "cursor.theme": "", "cursor.size": 24, "gaming.chroma_pause": True,
-    "look.shooting_stars": True, "look.popup_stars": True, "look.accent_source": "auto", "look.accent_depth": -0.2, "look.widget_halo": "auto", "look.notif_history": True, "look.wp_thumb": "medium", "look.wp_click": "select", "look.wp_close": False, "look.wp_names": "hover", "look.wp_start": "all", "look.wp_preview": True, "look.wp_stars": True, "look.wp_anim": "full", "look.wp_palette": True, "look.lock_style": "orbit", "look.lock_clock": "stacked", "look.lock_blur": "strong", "look.lock_seconds": True, "look.lock_media": True, "look.lock_weather": True, "look.lock_greeting": True, "look.lock_avatar": True, "look.lock_anim": "full", "look.boot_timeout": "5", "look.boot_default": "keep", "look.boot_mouse": True, "look.boot_bg": "blur", "look.boot_colours": "accent", "look.boot_card": "comfortable", "look.boot_title": "CachyOS", "look.boot_help": True, "look.boot_text": "auto", "look.boot_res": "auto", "look.boot_style": "graphical", "look.boot_mouse_speed": "fast", "look.boot_theme": "lock", "look.launcher_style": "prism", "look.launcher_anim": "full", "look.launcher_dim": True, "look.hub_style": "grid", "look.hub_anim": "full", "look.hub_blur": True, "look.bar_style": "classic", "look.bar_ws": "dots", "look.bar_widgets": "serpantinum", "look.nav_wasd": True, "look.switcher": True, "look.dock_style": "classic", "look.osd_style": "classic", "look.island_style": "off", "look.island_notifs": True, "look.island_music": True, "look.island_volume": True, "look.island_workspaces": True, "look.island_timer": True, "look.island_rec": True, "look.island_downloads": True, "look.island_calls": True, "look.island_games": True, "look.island_pomo_focus": 25, "look.island_pomo_break": 5, "look.island_pomo_long": 15, "look.island_pomo_rounds": 4, "look.island_timer_sound": True, "look.island_deep_min": 50, "look.focus_key": True, "look.wpe_length": "15", "look.wpe_rating": "everyone", "look.wpe_downloads": True, "look.settings_scroll": 4.0,
+    "look.shooting_stars": True, "look.settings_aurora": True, "look.popup_stars": True, "look.accent_source": "auto", "look.accent_depth": -0.2, "look.widget_halo": "auto", "look.lyrics_colour": "album", "look.notif_history": True, "look.wp_thumb": "medium", "look.wp_click": "select", "look.wp_close": False, "look.wp_names": "hover", "look.wp_start": "all", "look.wp_preview": True, "look.wp_stars": True, "look.wp_anim": "full", "look.wp_palette": True, "look.lock_style": "orbit", "look.lock_clock": "stacked", "look.lock_blur": "strong", "look.lock_seconds": True, "look.lock_media": True, "look.lock_weather": True, "look.lock_greeting": True, "look.lock_avatar": True, "look.lock_anim": "full", "look.boot_timeout": "5", "look.boot_default": "keep", "look.boot_mouse": True, "look.boot_bg": "blur", "look.boot_colours": "accent", "look.boot_card": "comfortable", "look.boot_title": "CachyOS", "look.boot_help": True, "look.boot_text": "auto", "look.boot_res": "auto", "look.boot_style": "graphical", "look.boot_mouse_speed": "fast", "look.boot_theme": "lock", "look.launcher_style": "prism", "look.launcher_anim": "full", "look.launcher_dim": True, "look.hub_style": "grid", "look.hub_anim": "full", "look.hub_blur": True, "look.bar_style": "classic", "look.bar_ws": "dots", "look.bar_widgets": "serpantinum", "look.bar_fit": "roomy", "look.nav_wasd": True, "look.switcher": True, "look.dock_style": "classic", "look.osd_style": "classic", "look.island_style": "off", "look.island_motion": "smooth", "look.island_speed": "quick", "look.island_dash": True, "look.island_dash_layout": "media:large,calendar:large,clock:small,weather:small,stats:small,user:small", "look.island_dash_cols": 4, "look.island_dash_cell": "normal", "look.island_surface": "auto", "look.theme_widgets": True, "look.island_notifs": True, "look.island_music": True, "look.island_volume": True, "look.island_workspaces": True, "look.island_timer": True, "look.island_rec": True, "look.island_downloads": True, "look.island_calls": True, "look.island_games": True, "look.island_pomo_focus": 25, "look.island_pomo_break": 5, "look.island_pomo_long": 15, "look.island_pomo_rounds": 4, "look.island_timer_sound": True, "look.island_deep_min": 50, "look.focus_key": True, "look.wpe_length": "15", "look.wpe_rating": "everyone", "look.wpe_downloads": True, "look.settings_scroll": 4.0, "look.settings_locked": False, "look.tiling_all": False, "look.bt_view": "list", "look.settings_rows": "grouped", "look.settings_cards": "compact", "look.popup_motion": "glide", "look.launcher_classic": "refined", "look.finish": "refined",
     # drop-down terminal (Desktop > Drop-down terminal; serp-dropterm)
     "look.dropterm": True, "look.dropterm_key": "super_grave", "look.dropterm_height": 50, "look.dropterm_width": 80,
     "look.dropterm_pos": "top", "look.dropterm_opacity": 0.92, "look.dropterm_app": "kitty", "look.dropterm_autohide": False,
@@ -52,6 +53,7 @@ DEFAULTS = {
     "scrolling.focus_fit_method": 1,
     "master.slave_count_for_center_master": 2, "layout.single_window_aspect_ratio": "0 0",
     "tiling.float_all": False,
+    "tiling.float_size": "shapes",
 }
 
 # Hyprland accepts any string for these (even nonsense), so only known values get through.
@@ -67,7 +69,7 @@ ENUMS = {
     "look.settings_scroll": (1.0, 2.5, 4.0, 6.0),
     "look.accent_source": ("auto", "visible", "material"),
     "look.accent_depth": (0.0, -0.2, -0.35),
-    "look.widget_halo": ("auto", "off", "subtle", "strong"),
+    "look.widget_halo": ("auto", "off", "subtle", "strong"), "look.lyrics_colour": ("album", "wallpaper"),
     "look.wp_thumb": ("small", "medium", "large"),
     "look.wp_click": ("select", "apply"),
     "look.wp_names": ("hover", "always", "never"),
@@ -88,7 +90,7 @@ ENUMS = {
     "look.boot_mouse_speed": ("normal", "fast", "faster", "fastest"),
     "look.launcher_style": ("prism", "orbit", "carousel", "signal", "classic"),
     "look.hub_style": ("grid", "ring", "strip", "sidebar", "deck", "bento"),
-    "look.hub_anim": ("full", "calm", "off"), "look.bar_style": ("classic", "islands", "rail", "glass", "ribbon", "neon"), "look.bar_ws": ("dots", "numbers"), "look.bar_widgets": ("serpantinum", "design"), "look.dock_style": ("classic", "shelf", "bubbles", "minimal", "tiles", "neon"), "look.osd_style": ("classic", "ring", "capsule", "line"), "look.island_style": ("off", "pill", "notch", "orb", "halo", "split"),
+    "look.hub_anim": ("full", "calm", "off"), "look.bar_style": ("classic", "islands", "rail", "glass", "ribbon", "neon"), "look.bar_ws": ("dots", "numbers"), "look.bar_widgets": ("serpantinum", "design"), "look.bar_fit": ("roomy", "compact"), "look.dock_style": ("classic", "shelf", "bubbles", "minimal", "tiles", "neon"), "look.osd_style": ("classic", "ring", "capsule", "line"), "look.island_style": ("off", "pill", "notch", "orb", "halo", "split", "drawer"), "look.island_motion": ("smooth", "spring"), "look.island_speed": ("snappy", "quick", "relaxed"), "look.bt_view": ("list", "radar"), "look.settings_rows": ("grouped", "cards"), "look.settings_cards": ("compact", "large"), "look.popup_motion": ("glide", "classic"), "look.launcher_classic": ("refined", "original"), "look.finish": ("refined", "original"), "tiling.float_size": ("shapes", "app"), "look.island_dash_cell": ("compact", "normal", "large"), "look.island_surface": ("auto", "solid", "tinted", "glass", "clear"),
     "look.island_pomo_focus": (15, 25, 45, 50), "look.island_pomo_break": (5, 10, 15), "look.island_pomo_long": (15, 20, 30), "look.island_pomo_rounds": (2, 3, 4, 6), "look.island_deep_min": (25, 50, 90),
     "look.launcher_anim": ("full", "calm", "off"),
     "look.dropterm_key": ("super_grave", "f12", "super_t", "super_z"),
@@ -104,7 +106,7 @@ ENUMS = {
     "misc.vrr": (0, 1, 2),
     "render.direct_scanout": (0, 1, 2),
 }
-RANGES = {"master.mfact": (0.2, 0.85), "scrolling.column_width": (0.2, 1.0)}
+RANGES = {"master.mfact": (0.2, 0.85), "scrolling.column_width": (0.2, 1.0), "look.island_dash_cols": (3, 6)}
 # These are read when a layout starts on a workspace: re-enter the layout so a change shows at once.
 def needs_bounce(key):
     return key == "general.layout" or key.split(".", 1)[0] in ("dwindle", "master", "scrolling", "layout")
@@ -648,7 +650,14 @@ def main():
     if not a or a[0] in ("-h", "--help"):
         print(__doc__); return
     cmd = a[0]
-    if cmd == "get":
+    if cmd == "get" and len(a) == 2:
+        # one value: from hypr.ini, else its default (prints nothing for an unknown key and exits 1)
+        k = a[1]
+        v = read_ini().get(k, DEFAULTS.get(k))
+        if v is None:
+            sys.exit(1)
+        print(("true" if v else "false") if isinstance(v, bool) else v)
+    elif cmd == "get":
         cmd_get()
     elif cmd == "set" and len(a) == 3:
         cmd_set(a[1], a[2])

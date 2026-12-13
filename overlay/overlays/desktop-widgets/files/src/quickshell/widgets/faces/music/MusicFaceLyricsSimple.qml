@@ -50,7 +50,9 @@ Item {
 
     readonly property color primaryColor: getThemePrimaryColor()
     ArtColour { id: artTint; z: -1 }
-    readonly property color activeLineColor: artTint.color   // serp: the album's colour, accent as fallback
+    LyricsColourPref { id: lyricsPref }
+    // serp: the album's colour (accent as fallback), or the wallpaper's accent (look.lyrics_colour)
+    readonly property color activeLineColor: lyricsPref.wallpaper ? ThemeBackend.mauve : artTint.color
 
     readonly property real sideMargin: Math.max(Scaler.s(12), root.width * 0.05)
     readonly property real refWidth: Scaler.s(320)

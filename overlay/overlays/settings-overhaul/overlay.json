@@ -2,7 +2,7 @@
   "name": "settings-overhaul",
   "description": "Settings window overhaul + popup restyle in the wallpaper accent: outline, tinted shooting stars, accent controls, bold section headers; launcher, quick settings, calendar, volume, network, music, clipboard; smooth wheel; 13 extra pages incl. Tiling, Wallpaper colours, Lock screen look and Boot menu (with Widget readability) (backend ~/.local/bin/serp-settings). Revert: serp-overlay revert settings-overhaul Theme > Wallpaper Engine (WpeTab.qml, serp-wpe backend). Boot menu Mouse speed (look.boot_mouse_speed). Menu cleanup: Wallpaper group (folder, picker, colours, Wallpaper Engine), Lock & idle group, System > Boot menu; duplicate Picker style row removed.",
   "captured_from": "2.7.2-9033d0355bf1",
-  "captured_at": "2026-12-07 18:30:36",
+  "captured_at": "2026-12-07 20:24:23",
   "files": [
     {
       "path": "src/quickshell/reusables/inputs/Toggle.qml",
@@ -18,7 +18,15 @@
       "base_sha256": "592c148df77dd287c35f2c69623f8abe31ff04702dbb67481acd646a4d79eca9",
       "base": "base/src/quickshell/reusables/inputs/Switch.qml",
       "ours": "files/src/quickshell/reusables/inputs/Switch.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/a267506a4dd2/base/src/quickshell/reusables/inputs/Switch.qml",
+          "ours": "variants/a267506a4dd2/files/src/quickshell/reusables/inputs/Switch.qml",
+          "base_sha256": "a267506a4dd2a80af640216ed08f68f225113ef3bb0100250cb2c99dd1d2e2f6",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/reusables/inputs/Dropdown.qml",
@@ -26,7 +34,15 @@
       "base_sha256": "2f470aaebfb3fa8612c5ff775761fdbb8e500267f3703cd961131a99d53df15d",
       "base": "base/src/quickshell/reusables/inputs/Dropdown.qml",
       "ours": "files/src/quickshell/reusables/inputs/Dropdown.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/12ea00643b3d/base/src/quickshell/reusables/inputs/Dropdown.qml",
+          "ours": "variants/12ea00643b3d/files/src/quickshell/reusables/inputs/Dropdown.qml",
+          "base_sha256": "12ea00643b3dc4de9758b85bb90d597a04a87285db46227a32fb54850606e596",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/reusables/inputs/SearchableListPicker.qml",
@@ -42,7 +58,15 @@
       "base_sha256": "f946f4c9342493a40b1096e7c7864dbc014fdbb12399b5d1e462092ae9d85cc3",
       "base": "base/src/quickshell/reusables/qmldir",
       "ours": "files/src/quickshell/reusables/qmldir",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/dc9fb52233e1/base/src/quickshell/reusables/qmldir",
+          "ours": "variants/dc9fb52233e1/files/src/quickshell/reusables/qmldir",
+          "base_sha256": "dc9fb52233e1a9455e377757d8450d54f828bca4127e20f1e0d3745eb1962751",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/reusables/guide/SettingsRow.qml",
@@ -50,7 +74,15 @@
       "base_sha256": "d2e95ae058ed91be8294a2a4a7be5f30c1142674b827b8dcdc65b9d9a7fcd007",
       "base": "base/src/quickshell/reusables/guide/SettingsRow.qml",
       "ours": "files/src/quickshell/reusables/guide/SettingsRow.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/774cb1192024/base/src/quickshell/reusables/guide/SettingsRow.qml",
+          "ours": "variants/774cb1192024/files/src/quickshell/reusables/guide/SettingsRow.qml",
+          "base_sha256": "774cb1192024c8c362ed968394dfa5fa19785d3d37b4d9b921d386c133746af1",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/reusables/guide/SettingsBlob.qml",
@@ -82,7 +114,15 @@
       "base_sha256": "c61b5a63d3f46a91d4851d5b2f7024586b6635a44293232a988a88e1c8c63dfa",
       "base": "base/src/quickshell/guide/GuideSearchResults.qml",
       "ours": "files/src/quickshell/guide/GuideSearchResults.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/f02f4a1cd1df/base/src/quickshell/guide/GuideSearchResults.qml",
+          "ours": "variants/f02f4a1cd1df/files/src/quickshell/guide/GuideSearchResults.qml",
+          "base_sha256": "f02f4a1cd1df94fe8acba41c2d5ccc872f61eef6b17b2c556898d57d7942e27a",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/guide/GuidePopup.qml",
@@ -90,7 +130,15 @@
       "base_sha256": "0e31c14e97e3727f93e7dcf8703bf5a9c43951ac363dc00e1f8ad809d1bd8017",
       "base": "base/src/quickshell/guide/GuidePopup.qml",
       "ours": "files/src/quickshell/guide/GuidePopup.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/7bceb50cfed3/base/src/quickshell/guide/GuidePopup.qml",
+          "ours": "variants/7bceb50cfed3/files/src/quickshell/guide/GuidePopup.qml",
+          "base_sha256": "7bceb50cfed30d48153395402977aeda6355c0ac13e31878ce3a19480d550d1a",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/reusables/buttons/ClickButton.qml",
@@ -98,7 +146,15 @@
       "base_sha256": "39e012257a0d7698581619f94f21a2301ba6412938b9c4330ad99642b9a1888e",
       "base": "base/src/quickshell/reusables/buttons/ClickButton.qml",
       "ours": "files/src/quickshell/reusables/buttons/ClickButton.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/bfb629f9d990/base/src/quickshell/reusables/buttons/ClickButton.qml",
+          "ours": "variants/bfb629f9d990/files/src/quickshell/reusables/buttons/ClickButton.qml",
+          "base_sha256": "bfb629f9d990c4eee133fae7cee25caffd4fc5947bf43891d86e662803503e2c",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/reusables/behavior/Draggable.qml",
@@ -106,7 +162,15 @@
       "base_sha256": "83b95a7ad3e06c00bf3e9e7a7c244bde5873df35e2f396dfa014dee7fd2b4b4b",
       "base": "base/src/quickshell/reusables/behavior/Draggable.qml",
       "ours": "files/src/quickshell/reusables/behavior/Draggable.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/96d6b0e6a876/base/src/quickshell/reusables/behavior/Draggable.qml",
+          "ours": "variants/96d6b0e6a876/files/src/quickshell/reusables/behavior/Draggable.qml",
+          "base_sha256": "96d6b0e6a8769ed5362be7b97a7d87e9b11cee2092f098f4b4a52a62823a7649",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/WindowRegistry.js",
@@ -119,10 +183,18 @@
     {
       "path": "src/quickshell/network/NetworkPopup.qml",
       "action": "modify",
-      "base_sha256": "df69dd34e23333c1584fe8a6005382d94cc22d4a110a60d4789022c33224b430",
+      "base_sha256": "c4b99b5b00a626f51fe26321abbb16d1ec3acc96cceaa8849afcaf8f8ab3d518",
       "base": "base/src/quickshell/network/NetworkPopup.qml",
       "ours": "files/src/quickshell/network/NetworkPopup.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/aa4cfcdd0602/base/src/quickshell/network/NetworkPopup.qml",
+          "ours": "variants/aa4cfcdd0602/files/src/quickshell/network/NetworkPopup.qml",
+          "base_sha256": "aa4cfcdd0602105989382d249dab206bab58302a42e20340483b2f2fa0145fe8",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/volume/VolumePopup.qml",
@@ -130,7 +202,15 @@
       "base_sha256": "1144b7fc4c352df0dd434dfb08f897614b1cb5f8b1ae6d41b4a67b5e3790d810",
       "base": "base/src/quickshell/volume/VolumePopup.qml",
       "ours": "files/src/quickshell/volume/VolumePopup.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/531266631064/base/src/quickshell/volume/VolumePopup.qml",
+          "ours": "variants/531266631064/files/src/quickshell/volume/VolumePopup.qml",
+          "base_sha256": "531266631064b3596254b678cd805725cfe918dba865dd6ed20b4832badca1ec",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/syspanel/SystemPanel.qml",
@@ -138,7 +218,15 @@
       "base_sha256": "89485cb48dcd47df14562e3d2481c705e4ba24e372dbde43a757c3301621cbba",
       "base": "base/src/quickshell/syspanel/SystemPanel.qml",
       "ours": "files/src/quickshell/syspanel/SystemPanel.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/8a4f640b42bc/base/src/quickshell/syspanel/SystemPanel.qml",
+          "ours": "variants/8a4f640b42bc/files/src/quickshell/syspanel/SystemPanel.qml",
+          "base_sha256": "8a4f640b42bc90f92373b04c73eb0f4bb05ecdc98b1132492f977151f2872795",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/media/MusicPopup.qml",
@@ -146,7 +234,15 @@
       "base_sha256": "f74ef07ec9bf7593a6ae1feb243fff534551349eb82ab092346e7503e3b3666c",
       "base": "base/src/quickshell/media/MusicPopup.qml",
       "ours": "files/src/quickshell/media/MusicPopup.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/ee1295df122f/base/src/quickshell/media/MusicPopup.qml",
+          "ours": "variants/ee1295df122f/files/src/quickshell/media/MusicPopup.qml",
+          "base_sha256": "ee1295df122f97097c94cf3bca7d6724717a1e70ca176d71f6422e5e54ba0d97",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/launcher/Launcher.qml",
@@ -154,7 +250,15 @@
       "base_sha256": "2fcfdb4b8d686efa15ff374f306525f53423c22f34e85e359af2cfa7b075b3d1",
       "base": "base/src/quickshell/launcher/Launcher.qml",
       "ours": "files/src/quickshell/launcher/Launcher.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/d831305e4f99/base/src/quickshell/launcher/Launcher.qml",
+          "ours": "variants/d831305e4f99/files/src/quickshell/launcher/Launcher.qml",
+          "base_sha256": "d831305e4f9965164c659253138ae6ef540b57a0d07a4ea02a0bdb9caa98249c",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/clipboard/Clipboard.qml",
@@ -162,7 +266,15 @@
       "base_sha256": "36a438e697ec01c7c417d9d19a415ee7c60d99b34f9702b78abbbc623f6a90b5",
       "base": "base/src/quickshell/clipboard/Clipboard.qml",
       "ours": "files/src/quickshell/clipboard/Clipboard.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/89d9a80c1a96/base/src/quickshell/clipboard/Clipboard.qml",
+          "ours": "variants/89d9a80c1a96/files/src/quickshell/clipboard/Clipboard.qml",
+          "base_sha256": "89d9a80c1a96fe0027fc633398c5c74e36a3a221220c0c08fb328cdfa669a0a4",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/calendar/Dashboard.qml",
@@ -170,7 +282,15 @@
       "base_sha256": "2747b0c9d20824f04902df55e3c28b4b734ef8022eb890e165d8179cdadff42e",
       "base": "base/src/quickshell/calendar/Dashboard.qml",
       "ours": "files/src/quickshell/calendar/Dashboard.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/507a2d2a0052/base/src/quickshell/calendar/Dashboard.qml",
+          "ours": "variants/507a2d2a0052/files/src/quickshell/calendar/Dashboard.qml",
+          "base_sha256": "507a2d2a005268848c3272e8bd1962794fc25d675a9c2e1e86703d7f19a7af0f",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/guide/wallpaper/WallpaperTab.qml",
@@ -178,7 +298,15 @@
       "base_sha256": "afffe0670c62aad7e1d1db7204ecea14e2a966df5e60255a12d1f8f38b5da2e1",
       "base": "base/src/quickshell/guide/wallpaper/WallpaperTab.qml",
       "ours": "files/src/quickshell/guide/wallpaper/WallpaperTab.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/d6164db0abec/base/src/quickshell/guide/wallpaper/WallpaperTab.qml",
+          "ours": "variants/d6164db0abec/files/src/quickshell/guide/wallpaper/WallpaperTab.qml",
+          "base_sha256": "d6164db0abec8d7b89336a66bfcd11929f33f40819401f607c5da43db7b8995e",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/reusables/behavior/SmoothWheel.qml",
@@ -418,6 +546,64 @@
       "path": "src/quickshell/guide/extra/OsdLookTab.qml",
       "action": "add",
       "ours": "files/src/quickshell/guide/extra/OsdLookTab.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/extra/IslandDashEditor.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/guide/extra/IslandDashEditor.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/Main.qml",
+      "action": "modify",
+      "base_sha256": "37bc524cbc839707cfa4bc46e69ead06ed8bab376167b06119e81095c5abdc69",
+      "base": "base/src/quickshell/Main.qml",
+      "ours": "files/src/quickshell/Main.qml",
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/3586f499a436/base/src/quickshell/Main.qml",
+          "ours": "variants/3586f499a436/files/src/quickshell/Main.qml",
+          "base_sha256": "3586f499a4368fdacfe173dda5aa37294878521cff000c12323557af182d7491",
+          "for": "t"
+        }
+      ]
+    },
+    {
+      "path": "src/quickshell/qmldir",
+      "action": "modify",
+      "base_sha256": "de7634701e2f07a69e1fef1ee3715a4953667e4975b41c6236a5d94f7c0484ba",
+      "base": "base/src/quickshell/qmldir",
+      "ours": "files/src/quickshell/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/serp/SerpLook.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/serp/SerpLook.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/guide/GuideContent.qml",
+      "action": "modify",
+      "base_sha256": "ef2263acafec8dfb87575241520d466f4e3d6f2039592f09c1bd8a8ebc7919bd",
+      "base": "base/src/quickshell/guide/GuideContent.qml",
+      "ours": "files/src/quickshell/guide/GuideContent.qml",
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/607fa9144564/base/src/quickshell/guide/GuideContent.qml",
+          "ours": "variants/607fa9144564/files/src/quickshell/guide/GuideContent.qml",
+          "base_sha256": "607fa9144564cb4fea7a6d7867ca15f97d720dc09008fbe4b181b430ec4577c5",
+          "for": "t"
+        }
+      ]
+    },
+    {
+      "path": "src/quickshell/serp/SerpSheen.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/serp/SerpSheen.qml",
       "mode": "644"
     }
   ]

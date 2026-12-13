@@ -10,7 +10,15 @@
       "base_sha256": "81fc05f8535001ed3b897480ae1426fd88d7022fb7f952f05ceef1f1c6e9ca38",
       "base": "base/src/quickshell/singletons/theme/ThemeBackend.qml",
       "ours": "files/src/quickshell/singletons/theme/ThemeBackend.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/e1376c21f858/base/src/quickshell/singletons/theme/ThemeBackend.qml",
+          "ours": "variants/e1376c21f858/files/src/quickshell/singletons/theme/ThemeBackend.qml",
+          "base_sha256": "e1376c21f858b98d68eb6a1f02e33517027d97a1b5ace9d5ac5d86fd9d1a48a7",
+          "for": "t"
+        }
+      ]
     }
   ]
 }

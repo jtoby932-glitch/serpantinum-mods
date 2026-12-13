@@ -1,3 +1,7 @@
 Island 1.0 Island.qml
 IslandActRow 1.0 IslandActRow.qml
 IslandTextBtn 1.0 IslandTextBtn.qml
+IslandDashAvatar 1.0 IslandDashAvatar.qml
+IslandDashCover 1.0 IslandDashCover.qml
+IslandDashProgress 1.0 IslandDashProgress.qml
+IslandGrid 1.0 IslandGrid.qml

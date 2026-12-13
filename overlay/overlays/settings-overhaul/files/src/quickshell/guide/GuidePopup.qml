@@ -97,7 +97,8 @@ Item {
     property int searchLoadCursor: 0
     property bool searchIndexReady: false
     property string searchCacheSaved: ""
-    readonly property string searchCacheStamp: Updater.packageVersion + "|" + I18n.currentLang + "|v2"
+    // settings-overhaul: + the newest change to the Settings page folders, so patched-in pages are indexed too
+    readonly property string searchCacheStamp: Updater.packageVersion + "|" + I18n.currentLang + "|v2|" + SerpLook.guideStamp
 
     onSearchCacheStampChanged: {
         if (!searchIndexReady && searchCacheFile.loaded) loadSearchCache(searchCacheFile.text());
@@ -745,7 +746,7 @@ Item {
             subtabs: [
                 { id: "ThemeWallpapers", key: "theme_wallpapers", name: "Folder & slideshow", icon: "󰸉", file: "wallpaper/WallpaperTab.qml" },
                 { id: "ThemePicker", key: "theme_picker", name: "Picker", icon: "󰋩", file: "extra/PickerTab.qml" },
-                { id: "ThemeColours", key: "theme_colours", name: "Colours from wallpaper", icon: "󰏘", file: "extra/ColoursTab.qml" }
+                { id: "ThemeColours", key: "theme_colours", name: "Colours from wallpaper", icon: "󰏘", file: "extra/ColoursTab.qml" },
             ]
         },
         {
@@ -868,7 +869,7 @@ Item {
             icon: "󰍛",
             file: "extra/SystemTab.qml",
             subtabs: [
-                { id: "SystemMain", key: "system_main", name: "System", icon: "󰍛", file: "extra/SystemTab.qml" }
+                { id: "SystemMain", key: "system_main", name: "System", icon: "󰍛", file: "extra/SystemTab.qml" },
             ]
         },
         { id: "Wellbeing", key: "wellbeing", name: "Wellbeing", icon: "󰄉", separatorBefore: true, file: "wellbeing/DigitalWellbeingTab.qml" },
@@ -1492,8 +1493,10 @@ Item {
                 z: 101
                 radius: parent.radius
                 color: "transparent"
-                border.width: Math.max(2, root.s(2))
-                border.color: Qt.alpha(ThemeBackend.mauve, 0.9)
+                // look.finish refined: a thinner, crisper rule with a light along the top edge (original: 2px solid)
+                border.width: SerpLook.finishRefined ? Math.max(1, root.s(1.5)) : Math.max(2, root.s(2))
+                border.color: Qt.alpha(ThemeBackend.mauve, SerpLook.finishRefined ? 0.72 : 0.9)
+                SerpSheen { radius: parent.radius; tint: Qt.lighter(ThemeBackend.mauve, 1.6); strength: 1.4 }
             }
         }
     }

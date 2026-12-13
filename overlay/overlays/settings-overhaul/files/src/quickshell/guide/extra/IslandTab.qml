@@ -61,16 +61,17 @@ GuideTab {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.horizontalCenterOffset: sk.kind === "split" && !sk.big ? -sk.h * 0.6 : 0
             Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 220 } }
-            y: sk.kind === "notch" ? 0 : parent.height * 0.06
+            readonly property bool flush: sk.kind === "notch" || sk.kind === "drawer"
+            y: flush ? 0 : parent.height * 0.06
             width: sk.w; height: sk.h
-            radius: sk.kind === "notch" ? Math.min(height / 2, 10) : height / 2
-            topLeftRadius: sk.kind === "notch" ? 0 : height / 2
-            topRightRadius: sk.kind === "notch" ? 0 : height / 2
-            color: Qt.alpha(ThemeBackend.crust, 0.96)
-            border.width: (sk.kind === "notch" || sk.kind === "halo") ? 0 : 1
+            radius: sk.kind === "drawer" ? Math.min(height / 2, 14) : sk.kind === "notch" ? Math.min(height / 2, 10) : height / 2
+            topLeftRadius: flush ? 0 : height / 2
+            topRightRadius: flush ? 0 : height / 2
+            color: sk.kind === "drawer" ? ThemeBackend.base : Qt.alpha(ThemeBackend.crust, 0.96)
+            border.width: (flush || sk.kind === "halo") ? 0 : 1
             border.color: Qt.alpha(ThemeBackend.mauve, sk.big ? 0.8 : 0.35)
-            Behavior on width { SpringAnimation { spring: 3; damping: 0.3 } }
-            Behavior on height { SpringAnimation { spring: 3; damping: 0.3 } }
+            Behavior on width { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+            Behavior on height { NumberAnimation { duration: 480; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
             Rectangle { visible: sk.kind === "notch"; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter; width: parent.width * 0.7; height: 1.5; color: ThemeBackend.mauve }
             Row {
                 anchors.centerIn: parent
@@ -99,7 +100,7 @@ GuideTab {
         XSection { rootObj: tab.rootObj; text: "Style" }
         GridLayout {
             Layout.fillWidth: true
-            columns: 2
+            columns: SerpLook.lookCols   // settings-overhaul: look.settings_cards
             columnSpacing: tab.rootObj.s(8)
             rowSpacing: tab.rootObj.s(8)
             LookCard {
@@ -144,9 +145,39 @@ GuideTab {
                 description: "A capsule with a small bubble beside it: the workspace, or a running timer or recording with its progress ring"
                 Sketch { card: c5; kind: "split" }
             }
+            LookCard {
+                id: c6
+                Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop
+                rootObj: tab.rootObj; be: be; key: tab.key; fallback: "off"; kind: "drawer"; title: "Drawer"
+                description: "A solid panel that slides down out of the top edge with wide soft shoulders and rounded corners, in the style of Caelestia"
+                Sketch { card: c6; kind: "drawer" }
+            }
         }
 
         SettingsBlob {
+            XChoiceRow {
+                rootObj: tab.rootObj; be: be; key: "look.island_surface"; fallback: "auto"
+                labels: ["Auto", "Solid", "Tinted", "Glass", "Clear"]; values: ["auto", "solid", "tinted", "glass", "clear"]
+                controlWidth: tab.rootObj.s(420)
+                icon: "󰂵"; title: "Background"
+                description: "Auto: each style's own. Solid: fully opaque. Tinted: dark with a hint of your accent. Glass: see-through and frosted. Clear: mostly see-through, frosted"
+                searchKeywords: "island background opaque solid glass clear transparent blur tinted"
+            }
+            XChoiceRow {
+                rootObj: tab.rootObj; be: be; key: "look.island_motion"; fallback: "smooth"
+                labels: ["Smooth", "Springy"]; values: ["smooth", "spring"]
+                icon: "󰑓"; title: "Motion"
+                description: "Smooth glides open and closed on an eased curve; Springy is the old bouncy spring"
+                searchKeywords: "island motion animation smooth spring bounce"
+            }
+            XChoiceRow {
+                rootObj: tab.rootObj; be: be; key: "look.island_speed"; fallback: "quick"
+                labels: ["Snappy", "Quick", "Relaxed"]; values: ["snappy", "quick", "relaxed"]
+                controlWidth: tab.rootObj.s(330)
+                icon: "󰓅"; title: "Opening speed"
+                description: "How soon the dashboard opens when you rest the pointer on the island, and how fast it grows. Relaxed is the slower, earlier timing"
+                searchKeywords: "island speed fast quick snappy relaxed slow responsive delay"
+            }
             SettingsRow {
                 rootObj: tab.rootObj
                 settingId: "x_island_try"
@@ -157,6 +188,24 @@ GuideTab {
                 XActionButton { rootObj: tab.rootObj; label: "Send test"; onClicked: Quickshell.execDetached(["notify-send", "-a", "Island", "Hello from the island", "This is how a notification looks up here."]) }
             }
         }
+
+        XSection { rootObj: tab.rootObj; text: "Dashboard" }
+        SettingsBlob {
+            XToggleRow { rootObj: tab.rootObj; be: be; key: "look.island_dash"; fallback: true; icon: "󰕮"; title: "Open a dashboard on hover"; description: "Rest the pointer on the island and it opens into a grid of tiles, like Caelestia's dashboard. Off: hovering shows the small music controls or the date, as before"; searchKeywords: "island dashboard hover tiles caelestia" }
+            XChoiceRow {
+                rootObj: tab.rootObj; be: be; key: "look.island_dash_cols"; fallback: 4
+                labels: ["3", "4", "5", "6"]; values: [3, 4, 5, 6]; controlWidth: tab.rootObj.s(240)
+                icon: "󰕰"; title: "Columns"; description: "How many cells across. Fewer makes it squarer and taller, more makes it wider"
+                searchKeywords: "island dashboard columns grid width"
+            }
+            XChoiceRow {
+                rootObj: tab.rootObj; be: be; key: "look.island_dash_cell"; fallback: "normal"
+                labels: ["Compact", "Normal", "Large"]; values: ["compact", "normal", "large"]; controlWidth: tab.rootObj.s(300)
+                icon: "󰩨"; title: "Tile size"; description: "How big one cell is; the text and icons grow with it"
+                searchKeywords: "island dashboard tile cell size big"
+            }
+        }
+        IslandDashEditor { rootObj: tab.rootObj; be: be }
 
         XSection { rootObj: tab.rootObj; text: "What it shows" }
         SettingsBlob {

@@ -10,7 +10,15 @@
       "base_sha256": "a6469f8328a2278fa37a76c3b825d8d859ae784176b078cef9ef9ef51518cdab",
       "base": "base/src/quickshell/wallpaper/WallpaperPicker.qml",
       "ours": "files/src/quickshell/wallpaper/WallpaperPicker.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/27578f751e8b/base/src/quickshell/wallpaper/WallpaperPicker.qml",
+          "ours": "variants/27578f751e8b/files/src/quickshell/wallpaper/WallpaperPicker.qml",
+          "base_sha256": "27578f751e8bed8441f917f6fb590ca917fcf6b4010355b385f6321dc8dc12ff",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/wallpaper/WallpaperStyleCard.qml",
@@ -18,7 +26,15 @@
       "base_sha256": "19096bc32880bc3ffbc5a01dee709f5678c7f910ffdf9df388c05941fd0ef074",
       "base": "base/src/quickshell/wallpaper/WallpaperStyleCard.qml",
       "ours": "files/src/quickshell/wallpaper/WallpaperStyleCard.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/b89cd591c43a/base/src/quickshell/wallpaper/WallpaperStyleCard.qml",
+          "ours": "variants/b89cd591c43a/files/src/quickshell/wallpaper/WallpaperStyleCard.qml",
+          "base_sha256": "b89cd591c43a5cb5f10fede5bce624b4f986259bf1aaa98296f1b46de089a8c2",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/wallpaper/qmldir",

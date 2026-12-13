@@ -10,6 +10,9 @@ bytes (ours). `apply` puts ours into the current tree:
           tree == base            -> replace with ours
           tree == new upstream    -> 3-way merge (git merge-file); clean -> write, else refuse
           anything else           -> local drift, refuse (run `capture` to adopt it)
+          A modify entry may carry "variants": extra {base, ours} pairs, one per upstream
+          release whose copy of the file differs (made by `port`). tree == a variant's
+          base -> write that variant's ours; tree == any variant's ours -> applied.
   add     missing                 -> write ours
           tree == ours            -> already applied
           anything else           -> refuse
@@ -28,6 +31,7 @@ Usage:
   serp-overlay revert  NAME [--tree DIR]
   serp-overlay capture NAME --description TEXT [--modify PATH...] [--add PATH...]
   serp-overlay list
+  serp-overlay port    --tree DIR [NAME...]   record variants for a new release (see cmd_port)
 """
 import argparse, fcntl, hashlib, json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -69,7 +73,7 @@ def manifest(tree: Path) -> dict:
 def upstream_bytes(tree: Path, rel: str):
     """The pristine upstream bytes of rel for this tree, from Serpantinum's object store."""
     entry = manifest(tree).get(rel)
-    if not entry:
+    if not entry or "sha256" not in entry:
         return None, None
     obj = SERP / "objects" / f"{entry['sha256']}-{entry['mode']}"
     return (obj.read_bytes() if obj.is_file() else None), entry["sha256"]
@@ -117,7 +121,8 @@ def later_results(name: str):
             continue
         spec = load(other)
         for f in spec["files"]:
-            out.setdefault(f["path"], set()).add((spec["_dir"] / f["ours"]).read_bytes())
+            for o in [f["ours"]] + [v["ours"] for v in f.get("variants", [])]:
+                out.setdefault(f["path"], set()).add((spec["_dir"] / o).read_bytes())
     return out
 
 
@@ -141,15 +146,18 @@ def plan(spec: dict, tree: Path, stacked=frozenset()):
                 problems.append(f"{f['path']}: exists with different content (local edit or upstream added it)")
         elif f["action"] == "modify":
             base = (spec["_dir"] / f["base"]).read_bytes()
+            pairs = [(base, ours)] + [((spec["_dir"] / v["base"]).read_bytes(), (spec["_dir"] / v["ours"]).read_bytes())
+                                      for v in f.get("variants", [])]
+            hit = next((o for b, o in pairs if have == b), None)
             if have is None:
                 problems.append(f"{f['path']}: missing from this release (upstream moved or removed it)")
-            elif have == ours or have in later.get(f["path"], ()):
+            elif any(have == o for _, o in pairs) or have in later.get(f["path"], ()):
                 steps.append(("ok", f["path"], None, mode))
-            elif have == base:
-                steps.append(("write", f["path"], ours, mode))
+            elif hit is not None:
+                steps.append(("write", f["path"], hit, mode))
             else:
                 up, up_sha = upstream_bytes(tree, f["path"])
-                if (up is not None and sha(have) == up_sha) or f["path"] in stacked:
+                if (up_sha is not None and sha(have) == up_sha) or f["path"] in stacked:
                     clean, merged = merge3(have, base, ours)
                     if clean:
                         steps.append(("merge", f["path"], merged, mode))
@@ -236,14 +244,15 @@ def cmd_revert(a):
     ops = []
     for f in spec["files"]:
         target = tree / f["path"]
-        ours = (spec["_dir"] / f["ours"]).read_bytes()
         have = target.read_bytes() if target.is_file() else None
         if have is None:
             continue
-        if have != ours:
+        pairs = [(f.get("base"), f["ours"])] + [(v["base"], v["ours"]) for v in f.get("variants", [])]
+        match = next((b for b, o in pairs if (spec["_dir"] / o).read_bytes() == have), False)
+        if match is False:
             sys.exit(f"{f['path']}: differs from the overlay (merged or edited); revert by hand. Nothing changed.")
-        ops.append(f)
-    for f in ops:
+        ops.append((f, match))
+    for f, base_rel in ops:
         target = tree / f["path"]
         if f["action"] == "add":
             target.unlink()
@@ -252,7 +261,7 @@ def cmd_revert(a):
                 d.rmdir()          # folders the overlay created and that are now empty
                 d = d.parent
         else:
-            atomic_write(target, (spec["_dir"] / f["base"]).read_bytes(), int(f.get("mode", "644"), 8))
+            atomic_write(target, (spec["_dir"] / base_rel).read_bytes(), int(f.get("mode", "644"), 8))
     log(f"revert {a.name} on {tree.name}")
     print(f"{a.name}: reverted in {tree.name}")
 
@@ -300,6 +309,66 @@ def cmd_capture(a):
     print(f"captured {a.name}: {len(files)} file(s) → {d}")
 
 
+def cmd_port(a):
+    """Prepare overlays for a new release without switching to it. Applies every overlay, in
+    order, to DIR (a scratch copy of the new release). Each modify file whose new upstream copy
+    differs from the recorded base gets a variant: base = DIR's copy before this overlay,
+    ours = the clean 3-way merge, or, when the merge conflicts, the conflicted text is left in
+    DIR/.port/<name>/<path> for hand-resolution and the overlay is reported. Re-run after
+    resolving: a resolved file (no conflict markers) in .port is taken as the variant's ours."""
+    tree = tree_dir(a.tree)
+    todo = a.names or all_overlays()
+    pending = []
+    for name in all_overlays():
+        spec = load(name)
+        d = spec["_dir"]
+        changed = False
+        for f in spec["files"]:
+            if f["action"] != "modify":
+                continue
+            target = tree / f["path"]
+            have = target.read_bytes() if target.is_file() else None
+            base = (d / f["base"]).read_bytes()
+            pairs = [(base, (d / f["ours"]).read_bytes())] + [((d / v["base"]).read_bytes(), (d / v["ours"]).read_bytes())
+                                                              for v in f.get("variants", [])]
+            if have is None or any(have == b or have == o for b, o in pairs):
+                continue
+            if name not in todo:
+                continue
+            res = tree / ".port" / name / f["path"]
+            if res.is_file() and b"<<<<<<<" not in res.read_bytes():
+                result = res.read_bytes()
+            else:
+                clean, merged = merge3(have, base, (d / f["ours"]).read_bytes())
+                if not clean:
+                    res.parent.mkdir(parents=True, exist_ok=True)
+                    res.write_bytes(merged)
+                    pending.append(f"{name}: {f['path']}")
+                    continue
+                result = merged
+            tag = sha(have)[:12]
+            vb, vo = f"variants/{tag}/base/{f['path']}", f"variants/{tag}/files/{f['path']}"
+            for rel, data in ((vb, have), (vo, result)):
+                (d / rel).parent.mkdir(parents=True, exist_ok=True)
+                (d / rel).write_bytes(data)
+            f.setdefault("variants", []).append({"base": vb, "ours": vo, "base_sha256": sha(have), "for": tree.name})
+            changed = True
+        if changed:
+            (d / "overlay.json").write_text(json.dumps({k: v for k, v in spec.items() if k != "_dir"}, indent=2) + "\n")
+            log(f"port {name} for {tree.name}")
+        steps, problems = plan(load(name), tree)
+        if problems:
+            print(f"{name}: not ready\n  " + "\n  ".join(problems))
+            continue
+        for state, rel, data, mode in steps:
+            if state != "ok":
+                atomic_write(tree / rel, data, mode)
+        print(f"{name}: ok")
+    if pending:
+        print("\nresolve by hand (in " + str(tree / ".port") + "), then re-run port:\n  " + "\n  ".join(pending))
+    return 1 if pending else 0
+
+
 def cmd_list(_a):
     for name in all_overlays():
         spec = load(name)
@@ -318,6 +387,8 @@ def main():
     s.add_argument("--base-dir", help="read the 'before' copy of each --modify file from here instead of the upstream store")
     s.set_defaults(fn=cmd_capture)
     s = sub.add_parser("list"); s.set_defaults(fn=cmd_list)
+    s = sub.add_parser("port"); s.add_argument("--tree", required=True); s.add_argument("names", nargs="*")
+    s.set_defaults(fn=cmd_port)
     a = ap.parse_args()
     sys.exit(a.fn(a) or 0)
 

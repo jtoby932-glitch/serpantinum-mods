@@ -10,7 +10,15 @@
       "base_sha256": "293ce15d60f08d5d144b0e72c9067c3cbd61b8d6be6d6fa7161a56b115c4ff9f",
       "base": "base/src/quickshell/Shell.qml",
       "ours": "files/src/quickshell/Shell.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/3bb38578e2d3/base/src/quickshell/Shell.qml",
+          "ours": "variants/3bb38578e2d3/files/src/quickshell/Shell.qml",
+          "base_sha256": "3bb38578e2d3f10040eb8e7491278dbc9d0d7a5875ffd8861564b37447cb95d5",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/launcherstyles/qmldir",

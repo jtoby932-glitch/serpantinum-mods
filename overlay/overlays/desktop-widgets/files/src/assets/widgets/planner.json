@@ -1,0 +1,51 @@
+{
+  "name": "Planner",
+  "description": "Plan the day: the date and weather on the left, the month, a pomodoro timer and notes on the right",
+  "widgets": [
+    {
+      "type": "time",
+      "variant": "material",
+      "anchor": "top left",
+      "x": 60,
+      "y": 60,
+      "w": 300,
+      "h": 284
+    },
+    {
+      "type": "weather",
+      "variant": "material",
+      "anchor": "top left",
+      "x": 380,
+      "y": 84,
+      "w": 400,
+      "h": 260
+    },
+    {
+      "type": "calendar",
+      "variant": "default",
+      "anchor": "top right",
+      "x": 60,
+      "y": 60,
+      "w": 300,
+      "h": 320
+    },
+    {
+      "type": "timer",
+      "variant": "pomodoro",
+      "anchor": "top right",
+      "x": 60,
+      "y": 400,
+      "w": 300,
+      "h": 260
+    },
+    {
+      "type": "notes",
+      "variant": "default",
+      "anchor": "top right",
+      "x": 380,
+      "y": 60,
+      "w": 300,
+      "h": 300
+    }
+  ]
+}

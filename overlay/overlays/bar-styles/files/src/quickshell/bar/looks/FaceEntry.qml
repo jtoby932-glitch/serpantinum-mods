@@ -122,6 +122,7 @@ Item {
                 bar: e.bar
                 moduleId: String(modelData)
                 inset: e.chrome !== "glass" && e.chrome !== "rail"
+                fit: e.across - e.pad * 2 - (e.chrome === "glass" ? Math.round(Scaler.s(2)) : 0)
             }
         }
     }

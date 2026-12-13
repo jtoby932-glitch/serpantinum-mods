@@ -27,7 +27,7 @@ GuideTab {
         XSection { rootObj: tab.rootObj; text: "Style" }
         GridLayout {
             Layout.fillWidth: true
-            columns: 2
+            columns: SerpLook.lookCols   // settings-overhaul: look.settings_cards
             columnSpacing: tab.rootObj.s(8)
             rowSpacing: tab.rootObj.s(8)
 

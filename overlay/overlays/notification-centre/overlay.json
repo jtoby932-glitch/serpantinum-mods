@@ -18,7 +18,15 @@
       "base_sha256": "bc6d6100d8fc0ff5b29262d84aea6163a590499ca3f93b107148e8ece784ea5f",
       "base": "base/src/quickshell/notifications/NotificationManager.qml",
       "ours": "files/src/quickshell/notifications/NotificationManager.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/760b3014ec3e/base/src/quickshell/notifications/NotificationManager.qml",
+          "ours": "variants/760b3014ec3e/files/src/quickshell/notifications/NotificationManager.qml",
+          "base_sha256": "760b3014ec3e14a8fa4accf0deea65866931acc096c2c2d4d9a8f4280a2e2cd3",
+          "for": "t"
+        }
+      ]
     }
   ]
 }

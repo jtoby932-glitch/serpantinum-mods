@@ -172,6 +172,7 @@ Item {
                 }
                 border.width: moon.sel ? Math.max(2, ob.s(2.5)) : Math.max(1, ob.s(1))
                 border.color: moon.sel ? Qt.lighter(ob.acc, 1.2) : Qt.alpha(ob.acc, 0.35)
+                SerpSheen { radius: plate.radius; lit: false; wash: moon.sel ? 0.08 : 0.05 }
             }
             LauncherIcon {
                 anchors.centerIn: parent
@@ -225,6 +226,7 @@ Item {
             }
             border.width: Math.max(2, ob.s(2))
             border.color: ob.acc
+            SerpSheen { radius: body.radius; lit: false; wash: 0.06; tint: Qt.lighter(ob.acc, 1.5) }
         }
         // two rings turning opposite ways
         Shape {

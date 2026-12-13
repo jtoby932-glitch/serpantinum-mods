@@ -294,8 +294,8 @@ Scope {
                             right: barPosition === "right" || !barWindowRoot.isVertical
                         }
 
-                        implicitHeight: barWindowRoot.isVertical ? 0 : (barHeight + (isFill ? cornerRadius : edgePadding))
-                        implicitWidth: barWindowRoot.isVertical ? (barHeight + (isFill ? cornerRadius : edgePadding)) : 0
+                        implicitHeight: barWindowRoot.isVertical ? 0 : (barHeight + lookExtra + (isFill ? cornerRadius : edgePadding))
+                        implicitWidth: barWindowRoot.isVertical ? (barHeight + lookExtra + (isFill ? cornerRadius : edgePadding)) : 0
 
                         margins {
                             top: isFill ? 0 : (barPosition === "bottom" ? 0 : (autohide ? 0 : s(4)))
@@ -304,7 +304,7 @@ Scope {
                             right: isFill ? 0 : (barPosition === "left" ? 0 : (autohide ? 0 : s(4)))
                         }
 
-                        exclusiveZone: (!barConfigReady || autohide || shouldHideForRedact) ? 0 : barHeight
+                        exclusiveZone: (!barConfigReady || autohide || shouldHideForRedact) ? 0 : barHeight + lookExtra
                         color: "transparent"
 
                         property real activeMaskHeight: shouldHideForRedact ? 0 : ((autohide && !isRevealed) ? s(4) : (isVertical ? (isFill ? barWindowRoot.height : (effectiveBarHeight + edgePadding * 2)) : (isFill ? (barHeight + cornerRadius) : (barHeight + edgePadding))))
@@ -403,6 +403,12 @@ Scope {
                         property string wsStyle: "dots"
                         property string barWidgets: "serpantinum"     // serpantinum: Serpantinum's own modules inside the design · design: the design's own
                         property bool lookFailed: false
+                        // look.bar_fit: roomy (default) widens a design by the room its frame takes, so Serpantinum's
+                        // modules keep their full size inside it; compact keeps the bar's own thickness and the modules
+                        // shrink to fit (looks/FaceSlot.qml)
+                        property string fitMode: "roomy"
+                        readonly property var lookFrame: ({ glass: 12, islands: 18, neon: 22, ribbon: 14, rail: 0 })
+                        readonly property int lookExtra: lookActive && barWidgets !== "design" && fitMode !== "compact" ? s(lookFrame[lookName] || 0) : 0
                         readonly property var lookFiles: ({ islands: "IslandsBar.qml", rail: "RailBar.qml", glass: "GlassBar.qml", ribbon: "RibbonBar.qml", neon: "NeonBar.qml" })
                         readonly property bool lookActive: !lookFailed && lookFiles[lookName] !== undefined
                         function loadLook() {
@@ -423,11 +429,13 @@ Scope {
                                 barWindowRoot.wsStyle = ws ? ws[1].trim() : "dots";
                                 let wg = t.match(/^look\.bar_widgets=(.*)$/m);
                                 barWindowRoot.barWidgets = wg ? wg[1].trim() : "serpantinum";
+                                let ft = t.match(/^look\.bar_fit=(.*)$/m);
+                                barWindowRoot.fitMode = ft ? ft[1].trim() : "roomy";
                             }
                         }
                         Loader {
                             id: lookLoader
-                            readonly property real t: barWindowRoot.barHeight
+                            readonly property real t: barWindowRoot.barHeight + barWindowRoot.lookExtra
                             readonly property bool tucked: barWindowRoot.autohide && !barWindowRoot.isRevealed
                             visible: barWindowRoot.lookActive && !barWindowRoot.shouldHideForRedact
                             width: barWindowRoot.isVertical ? t : barWindowRoot.width

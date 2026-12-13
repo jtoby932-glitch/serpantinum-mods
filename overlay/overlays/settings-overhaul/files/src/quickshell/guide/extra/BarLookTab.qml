@@ -49,7 +49,7 @@ GuideTab {
         XSection { rootObj: tab.rootObj; text: "Style" }
         GridLayout {
             Layout.fillWidth: true
-            columns: 2
+            columns: SerpLook.lookCols   // settings-overhaul: look.settings_cards
             columnSpacing: tab.rootObj.s(8)
             rowSpacing: tab.rootObj.s(8)
 
@@ -226,7 +226,13 @@ GuideTab {
 
         SettingsBlob {
             XChoiceRow { rootObj: tab.rootObj; be: be; key: "look.bar_widgets"; fallback: "serpantinum"; labels: ["Serpantinum's", "The design's"]; values: ["serpantinum", "design"]; controlWidth: tab.rootObj.s(300); icon: "󰕮"; title: "Widgets"; description: "Serpantinum's: your own modules (Morph workspaces, album art, gauges, tray…) set up under Modules, inside the new design. The design's: each design draws its own simpler widgets"; searchKeywords: "bar widgets modules serpantinum faces look design" }
+            XChoiceRow { rootObj: tab.rootObj; be: be; key: "look.bar_fit"; fallback: "roomy"; labels: ["Roomy", "Compact"]; values: ["roomy", "compact"]; controlWidth: tab.rootObj.s(240); icon: "󰁌"; title: "Fit"; description: "Roomy: the design gets a little wider so your modules keep their full size inside it. Compact: the bar stays thin and the modules shrink to fit"; searchKeywords: "bar fit size icons small roomy compact width" }
             XChoiceRow { rootObj: tab.rootObj; be: be; key: "look.bar_ws"; fallback: "dots"; labels: ["Dots", "Numbers"]; values: ["dots", "numbers"]; controlWidth: tab.rootObj.s(240); icon: "󰕰"; title: "Workspaces"; description: "Dots, or the workspace numbers, when the design draws its own widgets. Serpantinum's widgets use the style picked under Modules"; searchKeywords: "bar workspaces numbers dots look" }
+        }
+
+        XSection { rootObj: tab.rootObj; text: "Panels" }
+        SettingsBlob {
+            XChoiceRow { rootObj: tab.rootObj; be: be; key: "look.bt_view"; fallback: "list"; labels: ["List", "Radar"]; values: ["list", "radar"]; controlWidth: tab.rootObj.s(240); icon: "󰂯"; title: "Bluetooth panel"; description: "List: connected, paired and nearby devices in rows, with battery and one button each. Radar: the original picture with devices floating around a centre"; searchKeywords: "bluetooth panel list radar devices menu look" }
         }
 
         XSection { rootObj: tab.rootObj; text: "Using it" }

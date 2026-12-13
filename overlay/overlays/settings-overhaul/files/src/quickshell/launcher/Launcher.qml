@@ -1361,16 +1361,19 @@ ShellOverlayWindow {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     y: contentContainer.isSearchAtBottom ? Math.max(0, parent.height - height) : 0
-                    height: launcherWindow.s(36)
+                    // settings-overhaul: look.launcher_classic refined (default) = a real search box with an icon; original = as before
+                    height: launcherWindow.s(SerpLook.launcherRefined ? 44 : 36)
+                    leadingIcon: SerpLook.launcherRefined ? "󰍉" : ""
+                    horizontalPadding: SerpLook.launcherRefined ? launcherWindow.s(12) : 8
 
                     baseColor: Festive.decorations ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : ThemeBackend.surface0
-                    bgOpacity: ThemeBackend.glassActive ? 0.0 : 1.0
+                    bgOpacity: SerpLook.launcherRefined ? 0.75 : (ThemeBackend.glassActive ? 0.0 : 1.0)
                     accentColor: Festive.decorations ? Festive.gold : ThemeBackend.mauve
                     textColor: ThemeBackend.text
                     subTextColor: ThemeBackend.subtext0
                     borderColor: Festive.decorations ? Qt.alpha(Festive.gold, 0.45) : Qt.alpha(ThemeBackend.surface2, 0.6)
                     cornerRadius: ThemeBackend.borderRadius
-                    fontPixelSize: launcherWindow.s(12)
+                    fontPixelSize: launcherWindow.s(SerpLook.launcherRefined ? 14 : 12)
                     charSpacing: 1
 
                     placeholderText: {
@@ -1730,7 +1733,10 @@ ShellOverlayWindow {
                             width: appList.width
                             height: launcherWindow.s(44)
                             radius: ThemeBackend.borderRadius
-                            color: ThemeBackend.liquidGlass ? "transparent" : (Festive.decorations ? Festive.green : ThemeBackend.mauve)
+                            // refined: a soft accent tint with an accent edge instead of a solid slab
+                            color: ThemeBackend.liquidGlass ? "transparent" : (Festive.decorations ? Festive.green : (SerpLook.launcherRefined ? Qt.alpha(ThemeBackend.mauve, 0.2) : ThemeBackend.mauve))
+                            border.width: SerpLook.launcherRefined && !ThemeBackend.liquidGlass && !Festive.decorations ? 1 : 0
+                            border.color: Qt.alpha(ThemeBackend.mauve, 0.55)
 
                             Loader {
                                 anchors.fill: parent
@@ -1937,7 +1943,7 @@ ShellOverlayWindow {
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: launcherWindow.s(12)
                                             font.weight: delegateRoot.isSelected ? Font.Bold : Font.Medium
-                                            color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : (Festive.decorations ? Festive.cream : ThemeBackend.crust)) : ThemeBackend.text
+                                            color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass || SerpLook.launcherRefined ? ThemeBackend.text : (Festive.decorations ? Festive.cream : ThemeBackend.crust)) : ThemeBackend.text
                                             horizontalAlignment: I18n.textAlignment
                                             elide: Text.ElideRight
                                             verticalAlignment: Text.AlignVCenter
@@ -1953,7 +1959,7 @@ ShellOverlayWindow {
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: launcherWindow.s(10)
                                             font.weight: Font.Normal
-                                            color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : (Festive.decorations ? Festive.cream : ThemeBackend.crust)) : ThemeBackend.subtext0
+                                            color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : SerpLook.launcherRefined ? ThemeBackend.subtext1 : (Festive.decorations ? Festive.cream : ThemeBackend.crust)) : ThemeBackend.subtext0
                                             horizontalAlignment: I18n.textAlignment
                                             opacity: delegateRoot.isSelected ? 0.9 : 0.85
                                             elide: Text.ElideRight

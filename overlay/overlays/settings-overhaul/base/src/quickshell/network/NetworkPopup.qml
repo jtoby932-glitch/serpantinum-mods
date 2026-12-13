@@ -526,6 +526,15 @@ HostedPanel {
         property string lastWifiSsid: ""
     }
 
+    // network-panel: look.bt_view = list (default, network/BtList.qml) | radar (the original orbit picture)
+    property string btView: "list"
+    readonly property bool btListMode: activeMode === "bt" && btView === "list"
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/serp-settings/hypr.ini"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: popupWindowRoot.btView = /^look\.bt_view=radar\s*$/m.test(text()) ? "radar" : "list"
+    }
     property var btDeviceMap: ({})
     property var btAudioProfiles: ({})
 
@@ -1532,7 +1541,7 @@ HostedPanel {
                 anchors.bottomMargin: popupWindowRoot.s(65)
                 opacity: popupWindowRoot.currentPower ? 1.0 : 0.0
                 scale: popupWindowRoot.currentPower ? 1.0 : 1.05
-                visible: popupWindowRoot.visible && opacity > 0.01
+                visible: popupWindowRoot.visible && opacity > 0.01 && !popupWindowRoot.btListMode
                 Behavior on opacity { enabled: popupWindowRoot.visible; NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
                 Behavior on scale { enabled: popupWindowRoot.visible; NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
 
@@ -1561,7 +1570,7 @@ HostedPanel {
                 anchors.bottomMargin: popupWindowRoot.s(65)
                 z: 0
                 opacity: (popupWindowRoot.currentConn && popupWindowRoot.showInfoView && popupWindowRoot.currentPower && popupWindowRoot.lightningStrikeProg > 0.01) ? 1.0 : 0.0
-                visible: popupWindowRoot.visible && opacity > 0.01
+                visible: popupWindowRoot.visible && opacity > 0.01 && !popupWindowRoot.btListMode
                 Behavior on opacity { enabled: popupWindowRoot.visible; NumberAnimation { duration: 400 } }
 
                 property real animTime: 0.0
@@ -1653,6 +1662,7 @@ HostedPanel {
             NetworkCoreLayer {
                 id: coreLayer
                 window: popupWindowRoot
+                visible: !popupWindowRoot.btListMode
             }
 
             NetworkCardLayer {
@@ -1660,6 +1670,13 @@ HostedPanel {
                 window: popupWindowRoot
                 orbitContainer: coreLayer
                 coreRepeater: coreLayer.repeater
+                visible: !popupWindowRoot.btListMode && opacity > 0.01
+            }
+
+            Loader {
+                anchors.fill: parent
+                active: popupWindowRoot.btListMode
+                sourceComponent: Component { BtList { window: popupWindowRoot } }
             }
 
             NetworkControls {

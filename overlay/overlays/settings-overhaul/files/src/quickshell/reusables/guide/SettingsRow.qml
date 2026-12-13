@@ -244,7 +244,7 @@ Rectangle {
 
     readonly property bool blobDividerVisible: {
         let pl = blobPlacement;
-        if (!pl.inBlob || pl.nested || !root.nestedRow) return false;
+        if (!pl.inBlob || pl.nested || !(root.nestedRow || root.groupedRow)) return false;
         let sibs = pl.column.children;
         for (let i = 0; i < sibs.length; i++) {
             if (sibs[i] === pl.holder) return false;
@@ -255,11 +255,13 @@ Rectangle {
 
     // settings-overhaul: every row is a card of its own (also inside a SettingsBlob), with a faint edge.
     readonly property bool nestedRow: root.inBlob && root.blobPlacement.nested
-    property real cornerRadius: root.nestedRow ? ThemeBackend.borderRadius : Math.min(ThemeBackend.borderRadius + root.s(4), root.s(18))
-    property color baseColor: root.nestedRow ? Qt.alpha(ThemeBackend.surface1, 0.25) : Qt.alpha(ThemeBackend.surface0, 0.55)
-    property color hoverColor: Qt.alpha(ThemeBackend.surface1, 0.5)
-    property color borderColor: root.nestedRow ? "transparent" : Qt.alpha(ThemeBackend.text, 0.07)
-    property int borderWidth: root.nestedRow ? 0 : 1
+    // look.settings_rows=grouped: a row directly inside a SettingsBlob sits flat on the blob's shared panel
+    readonly property bool groupedRow: root.inBlob && !root.nestedRow && SerpLook.groupedRows
+    property real cornerRadius: root.groupedRow ? root.s(12) : root.nestedRow ? ThemeBackend.borderRadius : Math.min(ThemeBackend.borderRadius + root.s(4), root.s(18))
+    property color baseColor: root.groupedRow ? "transparent" : root.nestedRow ? Qt.alpha(ThemeBackend.surface1, 0.25) : Qt.alpha(ThemeBackend.surface0, 0.55)
+    property color hoverColor: Qt.alpha(ThemeBackend.surface1, root.groupedRow ? 0.35 : 0.5)
+    property color borderColor: (root.nestedRow || root.groupedRow) ? "transparent" : Qt.alpha(ThemeBackend.text, 0.07)
+    property int borderWidth: (root.nestedRow || root.groupedRow) ? 0 : 1
 
     property real horizontalPadding: root.s(16)
     property real verticalPadding: root.s(13)
@@ -295,7 +297,7 @@ Rectangle {
     property real stackBelowWidth: 560
     readonly property bool stacked: !root.fillControlWidth && root.width < root.s(root.stackBelowWidth)
     property bool showDivider: false
-    property color dividerColor: Qt.alpha(ThemeBackend.surface1, 0.3)
+    property color dividerColor: root.groupedRow ? Qt.alpha(ThemeBackend.text, 0.08) : Qt.alpha(ThemeBackend.surface1, 0.3)
 
     property bool clickable: false
 
@@ -336,7 +338,7 @@ Rectangle {
     Loader {
         id: rowGlassLoader
         anchors.fill: parent
-        active: true
+        active: !root.groupedRow
         sourceComponent: GlassFill {
             radius: root.cornerRadius
             tintColor: ThemeBackend.surface0

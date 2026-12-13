@@ -10,7 +10,15 @@
       "base_sha256": "3641002206d64a65499bc1bf4be6d48ce7560f563d8db3f7ceced1e9c2d36769",
       "base": "base/src/quickshell/bar/Bar.qml",
       "ours": "files/src/quickshell/bar/Bar.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/5faf36d9f4ee/base/src/quickshell/bar/Bar.qml",
+          "ours": "variants/5faf36d9f4ee/files/src/quickshell/bar/Bar.qml",
+          "base_sha256": "5faf36d9f4eedcabc21813d1e72953d2996cae67307a7bb8984c672c77d13950",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/bar/faces/workspaces/MorphFace.qml",
@@ -18,7 +26,15 @@
       "base_sha256": "a12f0103c969a3a1930ae0795ab800ee10f7bcbfa118ee685a5753521872d10d",
       "base": "base/src/quickshell/bar/faces/workspaces/MorphFace.qml",
       "ours": "files/src/quickshell/bar/faces/workspaces/MorphFace.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/b59cbb832a7f/base/src/quickshell/bar/faces/workspaces/MorphFace.qml",
+          "ours": "variants/b59cbb832a7f/files/src/quickshell/bar/faces/workspaces/MorphFace.qml",
+          "base_sha256": "b59cbb832a7f44f24f31d33ef5d703a083a43260f2754c5bb94cc8c7ba612965",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/bar/looks/qmldir",

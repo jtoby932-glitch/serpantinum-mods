@@ -10,7 +10,15 @@
       "base_sha256": "58a069d898efeb656e55d1d6983413bde7efb552ce560fc42b5e7a5be2245f86",
       "base": "base/src/quickshell/media/MusicEqView.qml",
       "ours": "files/src/quickshell/media/MusicEqView.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/3fcaedeccc9c/base/src/quickshell/media/MusicEqView.qml",
+          "ours": "variants/3fcaedeccc9c/files/src/quickshell/media/MusicEqView.qml",
+          "base_sha256": "3fcaedeccc9cdd0fb4183beb5d2b8188eb67c6d1c327575d5e61037425075686",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/media/MusicPlayerState.qml",
@@ -18,7 +26,15 @@
       "base_sha256": "5cb524cac1390b7d313883c7b3db66d33bd810f0c70e774354400ec616331cad",
       "base": "base/src/quickshell/media/MusicPlayerState.qml",
       "ours": "files/src/quickshell/media/MusicPlayerState.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/d03bcc45a836/base/src/quickshell/media/MusicPlayerState.qml",
+          "ours": "variants/d03bcc45a836/files/src/quickshell/media/MusicPlayerState.qml",
+          "base_sha256": "d03bcc45a836deb34ba6a87f331477a7222ca74766070e27d5a278e74538e154",
+          "for": "t"
+        }
+      ]
     }
   ]
 }

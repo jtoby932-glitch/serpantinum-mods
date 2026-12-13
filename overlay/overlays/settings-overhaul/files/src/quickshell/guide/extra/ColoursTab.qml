@@ -80,6 +80,15 @@ GuideTab {
                 description: "A soft shadow around the clock, visualiser, lyrics and other widgets so they don't blend into the wallpaper. Auto makes it stronger where the wallpaper behind a widget is bright"
                 searchKeywords: "widget readable contrast shadow halo clock visualiser blend wallpaper"
             }
+            XChoiceRow {
+                rootObj: tab.rootObj; be: be
+                key: "look.lyrics_colour"; fallback: "album"
+                labels: ["Album", "Wallpaper"]; values: ["album", "wallpaper"]
+                controlWidth: tab.rootObj.s(240)
+                icon: "󰎈"; title: "Lyrics colour"
+                description: "The colour of the line being sung in the lyrics widgets: taken from the album cover, or your accent colour from the wallpaper"
+                searchKeywords: "lyrics colour color album cover wallpaper accent song"
+            }
         }
     }
 }

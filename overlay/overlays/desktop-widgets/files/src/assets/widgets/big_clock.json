@@ -1,0 +1,24 @@
+{
+  "name": "Big clock",
+  "description": "A large lock-screen style clock near the top with the weather under it",
+  "widgets": [
+    {
+      "type": "time",
+      "variant": "lockscreen",
+      "anchor": "top center",
+      "x": 0,
+      "y": 120,
+      "w": 620,
+      "h": 260
+    },
+    {
+      "type": "weather",
+      "variant": "compact",
+      "anchor": "top center",
+      "x": 0,
+      "y": 400,
+      "w": 300,
+      "h": 110
+    }
+  ]
+}

@@ -66,7 +66,7 @@ Item {
             elide: Text.ElideLeft
             font.family: ThemeBackend.fontFamily; font.pixelSize: cr.s(38); font.weight: cr.eng && cr.eng.query !== "" ? Font.Bold : Font.Light
             font.letterSpacing: cr.eng && cr.eng.query !== "" ? 0 : cr.s(2)
-            color: cr.eng && cr.eng.query !== "" ? ThemeBackend.text : Qt.alpha(ThemeBackend.subtext0, 0.55)
+            color: cr.eng && cr.eng.query !== "" ? ThemeBackend.text : Qt.alpha(ThemeBackend.subtext0, 0.85)
             Rectangle {
                 visible: cr.eng && cr.eng.query !== ""
                 width: Math.max(2, cr.s(3)); height: parent.font.pixelSize * 1.05; radius: width / 2
@@ -179,7 +179,8 @@ Item {
                         GradientStop { position: 1; color: Qt.tint(ThemeBackend.base, Qt.alpha(cr.acc, 0.05)) }
                     }
                     border.width: cd.sel ? Math.max(2, cr.s(2.5)) : 1
-                    border.color: cd.sel ? Qt.lighter(cr.acc, 1.2) : Qt.alpha(cr.acc, 0.25)
+                    border.color: cd.sel ? Qt.lighter(cr.acc, 1.2) : Qt.alpha(cr.acc, SerpLook.finishRefined ? 0.34 : 0.25)
+                    SerpSheen { radius: plate.radius; lit: false; strength: 1.3 }
                     // a sheen across the top half
                     Rectangle {
                         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
@@ -205,7 +206,7 @@ Item {
                 width: cr.card; height: cr.card
                 opacity: 0.28
                 layer.enabled: true
-                layer.effect: MultiEffect { maskEnabled: true; maskSource: fadeMask; maskThresholdMin: 0.0; maskSpreadAtMin: 1.0 }
+                layer.effect: MultiEffect { maskEnabled: true; maskSource: fadeMask; maskThresholdMin: 0.35; maskSpreadAtMin: 1.0 }
                 ShaderEffectSource {
                     anchors.fill: parent
                     sourceItem: face
@@ -221,7 +222,7 @@ Item {
                 layer.enabled: true
                 gradient: Gradient {
                     GradientStop { position: 0; color: "white" }
-                    GradientStop { position: 0.55; color: "transparent" }
+                    GradientStop { position: 0.4; color: "transparent" }   // fades out before the name below it
                 }
             }
             MouseArea {

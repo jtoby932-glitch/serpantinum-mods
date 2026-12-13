@@ -8,7 +8,11 @@ import "../"
 
 // island: a small live shape at the top of the screen that grows to show what just happened (a notification,
 // a new track, the volume, a workspace change) and shrinks back. Hover it for music controls or the date.
-// look.island_style in ~/.config/serp-settings/hypr.ini: off | pill | notch | orb | halo | split (Settings > Island);
+// look.island_style in ~/.config/serp-settings/hypr.ini: off | pill | notch | orb | halo | split | drawer (Settings > Island);
+// look.island_motion: smooth (eased curves, the default) | spring (the old bouncy springs).
+// look.island_dash: resting the pointer on it opens a dashboard of tiles (IslandDash.qml), laid out by look.island_dash_layout,
+// _cols and _cell. look.island_surface: auto (each style's own) | solid | tinted | glass | clear (glass and clear are
+// blurred behind by a Hyprland layer rule in serpantinum-user.lua).
 // look.island_notifs / _music / _volume / _workspaces turn single events off.
 //
 // Live activities (Settings > Island > Live activities): things that last stay on the island while they run:
@@ -18,6 +22,28 @@ import "../"
 Scope {
     id: root
     property string style: "off"
+    property bool smooth: true                // look.island_motion: smooth | spring
+    // look.island_speed: snappy | quick (default) | relaxed (the 2026-12-08 timings). Hover-to-dashboard wait, resize time,
+    // and how long new content waits / takes to fade in.
+    property string speed: "quick"
+    readonly property var tm: speed === "snappy" ? { delay: 50, size: 260, pause: 30, fade: 150, dpause: 60, dfade: 170 }
+                            : speed === "relaxed" ? { delay: 260, size: 480, pause: 120, fade: 260, dpause: 160, dfade: 300 }
+                            : { delay: 110, size: 340, pause: 60, fade: 200, dpause: 100, dfade: 220 }
+    property bool dash: true                  // look.island_dash: hover opens the dashboard
+    property string dashLayout: "media:large,calendar:large,clock:small,weather:small,stats:small,user:small"
+    property int dashCols: 4
+    property string dashCell: "normal"
+    property string surface: "auto"           // look.island_surface
+    // the body colour for a surface; "auto" keeps each style's own
+    function bodyColour(st) {
+        if (root.surface === "solid") return ThemeBackend.base;
+        if (root.surface === "tinted") return Qt.tint(Qt.alpha(ThemeBackend.crust, 0.92), Qt.alpha(ThemeBackend.mauve, 0.12));
+        if (root.surface === "glass") return Qt.alpha(ThemeBackend.base, 0.55);
+        if (root.surface === "clear") return Qt.alpha(ThemeBackend.base, 0.3);
+        return st === "drawer" ? ThemeBackend.base : st === "notch" ? Qt.alpha(ThemeBackend.base, 0.97) : st === "halo" ? Qt.alpha(ThemeBackend.crust, 0.9) : Qt.alpha(ThemeBackend.crust, 0.96);
+    }
+    // drawer and notch hang from the top edge
+    readonly property bool flush: root.style === "notch" || root.style === "drawer"
     property bool showNotifs: true
     property bool showMusic: true
     property bool showVolume: true
@@ -43,7 +69,17 @@ Scope {
             let get = (k, d) => { let m = t.match(new RegExp("^look\\." + k + "=(.*)$", "m")); return m ? m[1].trim() : d; };
             let num = (k, d) => { let v = parseInt(get(k, String(d))); return isNaN(v) ? d : v; };
             let st = get("island_style", "off");
-            root.style = ["pill", "notch", "orb", "halo", "split"].indexOf(st) >= 0 ? st : "off";
+            root.style = ["pill", "notch", "orb", "halo", "split", "drawer"].indexOf(st) >= 0 ? st : "off";
+            root.smooth = get("island_motion", "smooth") !== "spring";
+            let spd = get("island_speed", "quick");
+            root.speed = ["snappy", "quick", "relaxed"].indexOf(spd) >= 0 ? spd : "quick";
+            root.dash = get("island_dash", "true") !== "false";
+            root.dashLayout = get("island_dash_layout", "media:large,calendar:large,clock:small,weather:small,stats:small,user:small");
+            root.dashCols = Math.max(3, Math.min(6, num("island_dash_cols", 4)));
+            let dc = get("island_dash_cell", "normal");
+            root.dashCell = ["compact", "normal", "large"].indexOf(dc) >= 0 ? dc : "normal";
+            let sf = get("island_surface", "auto");
+            root.surface = ["auto", "solid", "tinted", "glass", "clear"].indexOf(sf) >= 0 ? sf : "auto";
             root.showNotifs = get("island_notifs", "true") !== "false";
             root.showMusic = get("island_music", "true") !== "false";
             root.showVolume = get("island_volume", "true") !== "false";
@@ -364,8 +400,9 @@ Scope {
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "serpantinum-island"
             color: "transparent"
-            implicitWidth: win.s(480)
-            implicitHeight: Math.max(win.s(130), shape.y + win.target.height + win.s(30))
+            implicitWidth: Math.max(win.s(480), dashView.wantW + win.s(120))
+            // as tall as the bigger of where the shape is going and where it is now, so it isn't cut off while it shrinks
+            implicitHeight: Math.max(win.s(130), shape.y + Math.max(win.target.height, shape.height) + win.s(30))
             mask: Region {
                 item: shape
                 Region { item: bubble; intersection: Intersection.Combine }
@@ -403,7 +440,16 @@ Scope {
             readonly property var acts: root.acts
             readonly property bool live: win.acts.length > 0
             readonly property var lead: win.live ? win.acts[0] : null
-            readonly property string view: win.mode !== "idle" ? win.mode : (win.hovered ? (win.live ? "livehover" : "hover") : (win.live ? "live" : "idle"))
+            // the dashboard opens once the pointer has rested on the island for a moment, so passing over it doesn't
+            property bool dashArmed: false
+            readonly property bool dashWanted: root.dash && dashView.has && win.hovered && win.mode === "idle" && !win.live
+            onDashWantedChanged: { if (win.dashWanted) dashDelay.restart(); else { dashDelay.stop(); win.dashArmed = false; } }
+            Timer { id: dashDelay; interval: root.tm.delay; onTriggered: win.dashArmed = win.dashWanted }
+            // with the dashboard on, the island stays as it is while the pointer settles and then opens straight into the
+            // dashboard in one movement (it used to show the small song view first, then jump to the dashboard)
+            readonly property string view: win.mode !== "idle" ? win.mode
+                : win.hovered ? (win.live ? "livehover" : win.dashArmed ? "dash" : win.dashWanted ? "idle" : "hover")
+                : (win.live ? "live" : "idle")
             readonly property bool split: root.style === "split"
             readonly property bool small: win.view === "idle" || win.view === "live"
 
@@ -454,9 +500,10 @@ Scope {
             readonly property int liveRows: Math.min(4, win.acts.length)
             readonly property size target: {
                 let st = root.style, v = win.view;
-                if (v === "idle") return st === "orb" ? Qt.size(win.s(38), win.s(38)) : st === "notch" ? Qt.size(win.s(196), win.s(32)) : st === "split" ? Qt.size(win.s(150), win.s(34)) : Qt.size(win.s(176), win.s(34));
+                if (v === "idle") return st === "orb" ? Qt.size(win.s(38), win.s(38)) : st === "notch" ? Qt.size(win.s(196), win.s(32)) : st === "drawer" ? Qt.size(win.s(200), win.s(30)) : st === "split" ? Qt.size(win.s(150), win.s(34)) : Qt.size(win.s(176), win.s(34));
                 if (v === "live") return st === "orb" ? Qt.size(win.s(44), win.s(44)) : st === "split" ? Qt.size(win.s(214), win.s(34)) : Qt.size(win.s(254), win.s(34));
                 if (v === "livehover") return Qt.size(win.s(410), win.s(16) + win.liveRows * win.s(48) + (win.hasPlayer ? win.s(58) : 0));
+                if (v === "dash") return Qt.size(dashView.wantW + win.s(36), dashView.wantH + win.s(root.flush ? 30 : 36));
                 if (v === "hover") return win.hasPlayer ? Qt.size(win.s(400), win.s(80)) : Qt.size(win.s(260), win.s(50));
                 if (v === "notif") return Qt.size(win.s(420), win.s(74));
                 if (v === "act") return Qt.size(win.s(410), win.s(72));
@@ -467,21 +514,31 @@ Scope {
 
             Item {
                 id: shape
-                width: win.target.width
-                height: win.target.height
+                // the size eases (smooth) or springs (spring) towards the view's size; x follows the size as it
+                // moves, so the island always grows and shrinks from its centre. (x used to have its own spring,
+                // which lagged behind the width: the island grew to one side first, then slid back to the middle.)
+                property real wE: win.target.width
+                property real hE: win.target.height
+                property real wS: win.target.width
+                property real hS: win.target.height
+                Behavior on wE { NumberAnimation { duration: root.tm.size; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+                Behavior on hE { NumberAnimation { duration: root.tm.size; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }
+                Behavior on wS { SpringAnimation { spring: 3.2; damping: 0.28; epsilon: 0.5 } }
+                Behavior on hS { SpringAnimation { spring: 3.2; damping: 0.3; epsilon: 0.5 } }
+                width: root.smooth ? wE : wS
+                height: root.smooth ? hE : hS
                 // split: the bubble sits beside the shape, so the pair is centred together
-                x: Math.round((win.width - width - (win.split && win.small ? win.s(34) + win.s(8) : 0)) / 2)
-                y: root.style === "notch" ? 0 : win.s(14)
-                Behavior on x { SpringAnimation { spring: 3.2; damping: 0.3; epsilon: 0.5 } }
-                Behavior on width { SpringAnimation { spring: 3.2; damping: 0.28; epsilon: 0.5 } }
-                Behavior on height { SpringAnimation { spring: 3.2; damping: 0.3; epsilon: 0.5 } }
+                property real splitOff: win.split && win.small ? win.s(34) + win.s(8) : 0
+                Behavior on splitOff { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+                x: Math.round((win.width - width - splitOff) / 2)
+                y: root.flush ? 0 : win.s(14)
                 readonly property bool lit: win.view !== "idle"
-                readonly property real rad: root.style === "notch" ? Math.min(height / 2, win.s(20)) : Math.min(height / 2, win.s(30))
+                readonly property real rad: root.style === "drawer" ? Math.min(height / 2, win.s(24)) : root.style === "notch" ? Math.min(height / 2, win.s(20)) : Math.min(height / 2, win.s(30))
                 readonly property color leadTone: win.lead ? root.tone(win.lead.tone) : ThemeBackend.mauve
 
                 // pill, orb, halo, split: a soft glow behind while something is showing
                 Rectangle {
-                    visible: root.style !== "notch"
+                    visible: !root.flush
                     anchors.centerIn: parent
                     width: parent.width + win.s(16); height: parent.height + win.s(16)
                     radius: shape.rad + win.s(8)
@@ -529,10 +586,10 @@ Scope {
                     id: body
                     anchors.fill: parent
                     radius: shape.rad
-                    topLeftRadius: root.style === "notch" ? 0 : shape.rad
-                    topRightRadius: root.style === "notch" ? 0 : shape.rad
-                    color: root.style === "notch" ? Qt.alpha(ThemeBackend.base, 0.97) : root.style === "halo" ? Qt.alpha(ThemeBackend.crust, 0.9) : Qt.alpha(ThemeBackend.crust, 0.96)
-                    border.width: (root.style === "notch" || root.style === "halo") ? 0 : (root.style === "orb" ? win.s(1.5) : 1)
+                    topLeftRadius: root.flush ? 0 : shape.rad
+                    topRightRadius: root.flush ? 0 : shape.rad
+                    color: root.bodyColour(root.style)
+                    border.width: (root.flush || root.style === "halo") ? 0 : (root.style === "orb" ? win.s(1.5) : 1)
                     border.color: Qt.alpha(win.view === "live" ? shape.leadTone : ThemeBackend.mauve, shape.lit ? 0.75 : (root.style === "orb" ? 0.5 : 0.25))
                     Behavior on border.color { ColorAnimation { duration: 250 } }
                     gradient: root.style === "orb" ? orbFill : null
@@ -563,30 +620,32 @@ Scope {
                         Behavior on width { NumberAnimation { duration: 900 } }
                     }
                 }
-                // notch: curved shoulders where it meets the top edge
+                // notch and drawer: curved shoulders where it meets the top edge (the drawer's are wider and softer)
                 Shape {
-                    visible: root.style === "notch"
-                    readonly property real r: win.s(12)
+                    id: shoulderL
+                    visible: root.flush
+                    readonly property real r: root.style === "drawer" ? win.s(24) : win.s(12)
                     x: -r; y: 0; width: r; height: r
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeWidth: -1; fillColor: body.color
                         startX: 0; startY: 0
-                        PathLine { x: win.s(12); y: 0 }
-                        PathLine { x: win.s(12); y: win.s(12) }
-                        PathArc { x: 0; y: 0; radiusX: win.s(12); radiusY: win.s(12); direction: PathArc.Counterclockwise }
+                        PathLine { x: shoulderL.r; y: 0 }
+                        PathLine { x: shoulderL.r; y: shoulderL.r }
+                        PathArc { x: 0; y: 0; radiusX: shoulderL.r; radiusY: shoulderL.r; direction: PathArc.Counterclockwise }
                     }
                 }
                 Shape {
-                    visible: root.style === "notch"
-                    readonly property real r: win.s(12)
+                    id: shoulderR
+                    visible: root.flush
+                    readonly property real r: root.style === "drawer" ? win.s(24) : win.s(12)
                     x: shape.width; y: 0; width: r; height: r
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
                         strokeWidth: -1; fillColor: body.color
                         startX: 0; startY: 0
-                        PathLine { x: 0; y: win.s(12) }
-                        PathArc { x: win.s(12); y: 0; radiusX: win.s(12); radiusY: win.s(12); direction: PathArc.Clockwise }
+                        PathLine { x: 0; y: shoulderR.r }
+                        PathArc { x: shoulderR.r; y: 0; radiusX: shoulderR.r; radiusY: shoulderR.r; direction: PathArc.Clockwise }
                     }
                 }
                 // orb with an activity: its progress (or a full ring) round the edge
@@ -616,7 +675,14 @@ Scope {
                     Item {
                         anchors.fill: parent
                         opacity: win.view === "idle" ? 1 : 0; visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 180 } }
+                        Behavior on opacity {
+                            id: fadeB0
+                            // smooth: the old view goes quickly, the new one comes in once the shape has started to move
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeB0.targetValue > 0.5 ? root.tm.pause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 180 : fadeB0.targetValue > 0.5 ? root.tm.fade : 100; easing.type: Easing.OutCubic }
+                            }
+                        }
                         // orb: the music bars or the workspace number
                         Item {
                             visible: root.style === "orb"
@@ -647,7 +713,14 @@ Scope {
                     Item {
                         anchors.fill: parent
                         opacity: win.view === "live" ? 1 : 0; visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 180 } }
+                        Behavior on opacity {
+                            id: fadeB1
+                            // smooth: the old view goes quickly, the new one comes in once the shape has started to move
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeB1.targetValue > 0.5 ? root.tm.pause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 180 : fadeB1.targetValue > 0.5 ? root.tm.fade : 100; easing.type: Easing.OutCubic }
+                            }
+                        }
                         Text {
                             visible: root.style === "orb"
                             anchors.centerIn: parent
@@ -701,7 +774,13 @@ Scope {
                         anchors.fill: parent
                         anchors.topMargin: win.s(8)
                         opacity: win.view === "livehover" ? 1 : 0; visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        Behavior on opacity {
+                            id: fadeB10
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeB10.targetValue > 0.5 ? root.tm.pause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 200 : fadeB10.targetValue > 0.5 ? root.tm.fade : 100; easing.type: Easing.OutCubic }
+                            }
+                        }
                         Repeater {
                             model: win.acts.slice(0, 4)
                             delegate: IslandActRow {
@@ -736,11 +815,36 @@ Scope {
                         }
                     }
 
+                    // dash: the dashboard tiles
+                    IslandGrid {
+                        id: dashView
+                        anchors.centerIn: parent
+                        anchors.verticalCenterOffset: root.flush ? -win.s(2) : 0
+                        layout: root.dashLayout
+                        cols: root.dashCols
+                        cellSize: root.dashCell
+                        open: win.view === "dash"
+                        opacity: win.view === "dash" ? 1 : 0; visible: opacity > 0
+                        Behavior on opacity {
+                            id: fadeBdash
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeBdash.targetValue > 0.5 ? root.tm.dpause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 200 : fadeBdash.targetValue > 0.5 ? root.tm.dfade : 90; easing.type: Easing.OutCubic }
+                            }
+                        }
+                    }
+
                     // hover: music controls, or the date
                     Item {
                         anchors.fill: parent
                         opacity: win.view === "hover" ? 1 : 0; visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        Behavior on opacity {
+                            id: fadeB11
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeB11.targetValue > 0.5 ? root.tm.pause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 200 : fadeB11.targetValue > 0.5 ? root.tm.fade : 100; easing.type: Easing.OutCubic }
+                            }
+                        }
                         Row {
                             visible: win.hasPlayer
                             anchors.verticalCenter: parent.verticalCenter
@@ -777,7 +881,13 @@ Scope {
                     Item {
                         anchors.fill: parent
                         opacity: win.view === "notif" ? 1 : 0; visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        Behavior on opacity {
+                            id: fadeB12
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeB12.targetValue > 0.5 ? root.tm.pause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 200 : fadeB12.targetValue > 0.5 ? root.tm.fade : 100; easing.type: Easing.OutCubic }
+                            }
+                        }
                         Row {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: win.s(12)
@@ -804,7 +914,13 @@ Scope {
                     Item {
                         anchors.fill: parent
                         opacity: win.view === "act" ? 1 : 0; visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        Behavior on opacity {
+                            id: fadeB13
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeB13.targetValue > 0.5 ? root.tm.pause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 200 : fadeB13.targetValue > 0.5 ? root.tm.fade : 100; easing.type: Easing.OutCubic }
+                            }
+                        }
                         Row {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: win.s(12)
@@ -844,7 +960,13 @@ Scope {
                     Item {
                         anchors.fill: parent
                         opacity: win.view === "music" ? 1 : 0; visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        Behavior on opacity {
+                            id: fadeB14
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeB14.targetValue > 0.5 ? root.tm.pause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 200 : fadeB14.targetValue > 0.5 ? root.tm.fade : 100; easing.type: Easing.OutCubic }
+                            }
+                        }
                         Row {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: win.s(12)
@@ -865,7 +987,13 @@ Scope {
                     Row {
                         anchors.centerIn: parent
                         opacity: win.view === "volume" ? 1 : 0; visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        Behavior on opacity {
+                            id: fadeB15
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeB15.targetValue > 0.5 ? root.tm.pause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 150 : fadeB15.targetValue > 0.5 ? root.tm.fade : 100; easing.type: Easing.OutCubic }
+                            }
+                        }
                         spacing: win.s(10)
                         Text { anchors.verticalCenter: parent.verticalCenter; text: win.muted ? "󰝟" : win.vol > 66 ? "󰕾" : win.vol > 33 ? "󰖀" : "󰕿"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: win.s(17); color: win.muted ? ThemeBackend.overlay1 : ThemeBackend.mauve }
                         Rectangle {
@@ -886,7 +1014,13 @@ Scope {
                     Row {
                         anchors.centerIn: parent
                         opacity: win.view === "ws" ? 1 : 0; visible: opacity > 0
-                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                        Behavior on opacity {
+                            id: fadeB16
+                            SequentialAnimation {
+                                PauseAnimation { duration: root.smooth && fadeB16.targetValue > 0.5 ? root.tm.pause : 0 }
+                                NumberAnimation { duration: !root.smooth ? 150 : fadeB16.targetValue > 0.5 ? root.tm.fade : 100; easing.type: Easing.OutCubic }
+                            }
+                        }
                         spacing: win.s(10)
                         Text { anchors.verticalCenter: parent.verticalCenter; text: "Workspace"; font.family: "JetBrainsMono Nerd Font"; font.pixelSize: win.s(12); font.weight: Font.Bold; color: ThemeBackend.subtext0 }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: String(win.ws); font.family: "JetBrainsMono Nerd Font"; font.pixelSize: win.s(18); font.weight: Font.Black; color: ThemeBackend.mauve }
@@ -911,6 +1045,7 @@ Scope {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onTapped: (pt, button) => {
                         if (button === Qt.RightButton || win.mode !== "idle") { win.dismiss(); return; }
+                        if (win.view === "dash") return;          // the tiles have their own buttons
                         ShellRouter.toggle(win.hasPlayer ? "music" : "calendar", "");
                     }
                 }

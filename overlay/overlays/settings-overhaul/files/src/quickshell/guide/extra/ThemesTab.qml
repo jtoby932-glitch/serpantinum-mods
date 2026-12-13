@@ -13,6 +13,7 @@ import "../"
 // (which writes them with serp-settings setmany). Themes of your own live in ~/.config/serp-settings/themes.json.
 GuideTab {
     id: tab
+    SerpBackend { id: be }
     readonly property string tool: Quickshell.env("HOME") + "/.local/bin/serp-theme"
     readonly property bool side: SurfaceRegistry.isSideBar
     property var st: ({ presets: [], custom: [], current: "", undo: false, last: null })
@@ -51,7 +52,8 @@ GuideTab {
         }
         return "";
     }
-    function nm(v) { return tab.names[v] || (v ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : "?"); }
+    readonly property var layoutNames: ({ "listening": "Listening", "planner": "Planner", "centre_clock": "Centre clock", "big_clock": "Big clock", "corners": "Corners", "wellbeing": "Wellbeing" })
+    function nm(v) { return tab.layoutNames[v] || tab.names[v] || (v ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : "?"); }
 
     // a little desktop drawn from a theme's values: the bar, two windows, the island and the dock
     component Sketch: Item {
@@ -176,6 +178,7 @@ GuideTab {
         // the dock
         Item {
             id: dockBox
+            visible: !sk.v["theme.no_dock"]          // a bare theme hides the dock
             readonly property real sz: sk.dockH * 0.62
             readonly property real gap: sz * 0.3
             readonly property real rowW: 5 * sz + 4 * gap
@@ -325,8 +328,11 @@ GuideTab {
                 Repeater {
                     model: {
                         const v = tc.theme.values || {};
-                        return [["Bar", v["look.bar_style"]], ["Dock", v["look.dock_style"]], ["Menu", v["look.hub_style"]],
+                        let l = [["Bar", v["look.bar_style"]], ["Dock", v["look.dock_style"]], ["Menu", v["look.hub_style"]],
                                 ["Island", v["look.island_style"]], ["Launcher", v["look.launcher_style"]], ["Lock", v["look.lock_style"]], ["OSD", v["look.osd_style"]]];
+                        // premade desktops bring a widget layout the first time (when "Each theme keeps its own widgets" is on)
+                        if (tc.theme.widgets) l.unshift(["Widgets", tc.theme.widgets]);
+                        return l;
                     }
                     delegate: Rectangle {
                         required property var modelData
@@ -412,19 +418,50 @@ GuideTab {
             }
         }
 
+        SettingsBlob {
+            XToggleRow {
+                rootObj: tab.rootObj; be: be; key: "look.theme_widgets"; fallback: true
+                icon: "󰕰"; title: "Each theme keeps its own widgets"
+                description: "Your desktop widgets and the dock are remembered per theme: leave a theme and come back, and its layout comes back with it. Off: themes leave your widgets alone"
+                searchKeywords: "desktop theme widgets layout remember dock"
+            }
+        }
+
         XSection { rootObj: tab.rootObj; text: "Themes" }
         // A plain Grid, not a GridLayout: the cards take their width from the grid, and a GridLayout feeding that
         // back into the page's ColumnLayout is a polish loop that Qt breaks by leaving later grids unlaid.
         Grid {
             id: presetGrid
             Layout.fillWidth: true
-            columns: 2
+            columns: SerpLook.lookCols   // look.settings_cards
             spacing: tab.rootObj.s(8)
             Repeater {
-                model: tab.st.presets
+                model: (tab.st.presets || []).filter(t => !t.widgets)
                 delegate: ThemeCard {
                     required property var modelData
-                    width: Math.max(0, Math.floor((presetGrid.width - presetGrid.spacing) / 2))
+                    width: Math.max(0, Math.floor((presetGrid.width - presetGrid.spacing * (presetGrid.columns - 1)) / presetGrid.columns))
+                    theme: modelData
+                }
+            }
+        }
+
+        XSection { rootObj: tab.rootObj; text: "Desktops" }
+        Text {
+            Layout.fillWidth: true
+            text: "Themes that also lay out widgets for you, the first time you pick them. After that each keeps the layout you leave it with. Your own widgets come back when you switch to a theme you used before, or with Undo"
+            wrapMode: Text.WordWrap
+            font.family: ThemeBackend.fontFamily; font.pixelSize: tab.rootObj.s(12); color: ThemeBackend.subtext0
+        }
+        Grid {
+            id: deskGrid
+            Layout.fillWidth: true
+            columns: SerpLook.lookCols   // look.settings_cards
+            spacing: tab.rootObj.s(8)
+            Repeater {
+                model: (tab.st.presets || []).filter(t => !!t.widgets)
+                delegate: ThemeCard {
+                    required property var modelData
+                    width: Math.max(0, Math.floor((deskGrid.width - deskGrid.spacing * (deskGrid.columns - 1)) / deskGrid.columns))
                     theme: modelData
                 }
             }
@@ -435,13 +472,13 @@ GuideTab {
             id: customGrid
             visible: tab.st.custom.length > 0
             Layout.fillWidth: true
-            columns: 2
+            columns: SerpLook.lookCols
             spacing: tab.rootObj.s(8)
             Repeater {
                 model: tab.st.custom
                 delegate: ThemeCard {
                     required property var modelData
-                    width: Math.max(0, Math.floor((customGrid.width - customGrid.spacing) / 2))
+                    width: Math.max(0, Math.floor((customGrid.width - customGrid.spacing * (customGrid.columns - 1)) / customGrid.columns))
                     theme: modelData
                     custom: true
                 }

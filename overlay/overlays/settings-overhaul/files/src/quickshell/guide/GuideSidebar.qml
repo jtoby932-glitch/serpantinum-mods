@@ -451,6 +451,16 @@ Rectangle {
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: popup.s(18)
                                     color: header.fg
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        shadowEnabled: true
+                                        shadowColor: ThemeBackend.mauve
+                                        shadowOpacity: header.active ? 0.65 : 0.40
+                                        shadowBlur: 0.55
+                                        shadowHorizontalOffset: 0
+                                        shadowVerticalOffset: 0
+                                        blurMax: 10
+                                    }
                                     Behavior on color { ColorAnimation { duration: 90 } }
                                 }
 
@@ -461,6 +471,16 @@ Rectangle {
                                     font.weight: Font.Bold          // settings-overhaul: group names stand out
                                     font.pixelSize: popup.s(14)
                                     color: header.fg
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        shadowEnabled: true
+                                        shadowColor: ThemeBackend.mauve
+                                        shadowOpacity: header.active ? 0.65 : 0.40
+                                        shadowBlur: 0.55
+                                        shadowHorizontalOffset: 0
+                                        shadowVerticalOffset: 0
+                                        blurMax: 10
+                                    }
                                     Layout.fillWidth: true
                                     Layout.alignment: Qt.AlignVCenter
                                     horizontalAlignment: I18n.textAlignment

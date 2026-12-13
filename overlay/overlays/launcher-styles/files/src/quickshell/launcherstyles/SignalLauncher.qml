@@ -66,7 +66,8 @@ Item {
             GradientStop { position: 0; color: Qt.tint("#16161a", Qt.alpha(sg.phos, 0.06)) }
             GradientStop { position: 1; color: "#08080a" }
         }
-        border.width: 1; border.color: Qt.alpha(sg.phos, 0.25)
+        border.width: 1; border.color: Qt.alpha(sg.phos, SerpLook.finishRefined ? 0.32 : 0.25)
+        SerpSheen { radius: bezel.radius; tint: sg.phos; strength: 1.1; wash: 0.025 }
         RectangularShadow { anchors.fill: parent; z: -1; radius: parent.radius; blur: sg.s(50); color: Qt.alpha(sg.phos, 0.18 * sg.t) }
         Text {
             anchors.right: parent.right; anchors.rightMargin: sg.s(36)

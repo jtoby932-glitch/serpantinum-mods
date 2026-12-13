@@ -46,12 +46,12 @@ Everything follows the wallpaper accent, so a new wallpaper re-colours the whole
 
 ## Screenshots
 
-Desktop themes on different wallpapers (Glass, Minimal, Zen, and Minimal with the Super menu open):
+Desktop themes on different wallpapers (Glass, Neon, Zen, and Floating with its Ring menu open):
 
 | | |
 |---|---|
-| ![Glass](docs/images/preset-glass.jpg) | ![Minimal](docs/images/preset-minimal.jpg) |
-| ![Zen](docs/images/preset-zen.jpg) | ![Minimal with the Sidebar menu](docs/images/preset-minimal-menu.jpg) |
+| ![Glass](docs/images/preset-glass.jpg) | ![Neon](docs/images/preset-neon.jpg) |
+| ![Zen](docs/images/preset-zen.jpg) | ![Floating with the Ring menu](docs/images/preset-floating-menu.jpg) |
 
 ### Super menu
 
@@ -81,12 +81,23 @@ Desktop themes on different wallpapers (Glass, Minimal, Zen, and Minimal with th
 | Bubbles ![](docs/images/dock-bubbles.jpg) | Minimal ![](docs/images/dock-minimal.jpg) |
 | Tiles ![](docs/images/dock-tiles.jpg) | Neon ![](docs/images/dock-neon.jpg) |
 
+### Island and on-screen display
+
+| Pill | Notch | Orb | Halo | Split |
+|---|---|---|---|---|
+| ![](docs/images/island-pill.jpg) | ![](docs/images/island-notch.jpg) | ![](docs/images/island-orb.jpg) | ![](docs/images/island-halo.jpg) | ![](docs/images/island-split.jpg) |
+
+| Classic | Ring | Capsule | Line |
+|---|---|---|---|
+| ![](docs/images/osd-classic.jpg) | ![](docs/images/osd-ring.jpg) | ![](docs/images/osd-capsule.jpg) | ![](docs/images/osd-line.jpg) |
+
 ### Panels and Settings
 
 | | |
 |---|---|
 | ![Music panel](docs/images/panel-music.jpg) | ![Wallpaper picker](docs/images/panel-wallpapers.jpg) |
-| ![Serpent notification](docs/images/notification.jpg) | ![Settings > Desktop themes](docs/images/settings-themes.jpg) |
+| ![Settings > Desktop themes](docs/images/settings-themes.jpg) | ![Settings > Tiling](docs/images/settings-tiling.jpg) |
+| ![Settings > Launcher](docs/images/settings-launcher.jpg) | ![Serpent notification](docs/images/notification.jpg) |
 
 Wallpapers in the screenshots are not included.
 
@@ -94,7 +105,7 @@ Wallpapers in the screenshots are not included.
 
 You need:
 
-- **Serpantinum**, installed and working in a Hyprland session (this pack is tested on 2.7.2).
+- **Serpantinum**, installed and working in a Hyprland session (tested on 2.7.2 and 2.7.3).
 - `git`, `python3`, and Quickshell's `qs` command (Serpantinum already needs these).
 - Optional: `grim`, `slurp`, `wl-copy` (Screenshot tile), `playerctl` (music), `kitty` or `alacritty` (drop-down terminal).
 - For Alt+Tab, your user in the `input` group, so the switcher can tell when Alt is let go:
@@ -183,6 +194,8 @@ overlay/
     overlay.json          the files it changes or adds, with the upstream checksum each was made against
     base/                 the upstream file each change was made against (for 3-way merges)
     files/                the changed or added files
+    variants/<sha>/       the same change made against another Serpantinum release, so each
+                          supported release gets an exact copy instead of a merge
 bin/                      helper commands
 serp-hub/                 the Super menu, Alt+Tab switcher and display switcher (its own Quickshell config)
 hypr/                     Hyprland Lua: looks, motion, keys, read from ~/.config/serp-settings/hypr.ini

@@ -18,27 +18,86 @@ Item {
     // about one star per 150k px² (the settings window gets 9); fixed once the window has its size
     property int starCount: Math.max(2, Math.min(9, Math.round(field.width * field.height / 150000)))
     property int dotCount: Math.max(8, Math.min(44, Math.round(field.width * field.height / 31000)))
+    readonly property bool atmospheric: settingKey === "look.shooting_stars"
     clip: true
 
     function s(v) { return field.scaler ? field.scaler.s(v) : Scaler.s(v); }
 
+    signal resetMeteors()
     property bool userOn: true
+    property bool auroraOn: true
     FileView {
         path: Quickshell.env("HOME") + "/.config/serp-settings/hypr.ini"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: field.userOn = text().split("\n").indexOf(field.settingKey + "=false") < 0
-        onLoadFailed: field.userOn = true
+        onLoaded: {
+            field.resetMeteors();
+            const lines = text().split("\n");
+            field.userOn = lines.indexOf(field.settingKey + "=false") < 0;
+            field.auroraOn = lines.indexOf("look.settings_aurora=false") < 0;
+        }
+        onLoadFailed: { field.userOn = true; field.auroraOn = true; }
     }
 
     readonly property bool running: field.active && field.userOn && field.width > 0
-    opacity: field.userOn ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: 400 } }
+    readonly property bool auroraRunning: field.active && field.atmospheric && field.auroraOn && field.width > 0
+
+    // Settings-only aurora: paint soft light once, animate its scene-graph transform.
+    // No input handlers; all controls retain their original hit targets.
+    Item {
+        anchors.fill: parent
+        visible: field.atmospheric
+        opacity: field.auroraOn ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 400 } }
+        Canvas {
+            id: aurora
+            width: parent.width * 1.35
+            height: parent.height * 1.35
+            x: -parent.width * 0.175 + drift * field.s(70)
+            y: -parent.height * 0.175 - drift * field.s(35)
+            property real drift: -1
+            property color accent: ThemeBackend.mauve
+            property color companion: ThemeBackend.blue
+            onAccentChanged: requestPaint()
+            onCompanionChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                let ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                function glow(cx, cy, radius, colour, strength) {
+                    if (!(radius > 0) || !isFinite(cx) || !isFinite(cy)) return;   // not laid out yet
+                    let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+                    g.addColorStop(0, Qt.alpha(colour, strength));
+                    g.addColorStop(0.4, Qt.alpha(colour, strength * 0.55));
+                    g.addColorStop(1, Qt.alpha(colour, 0));
+                    ctx.fillStyle = g;
+                    ctx.fillRect(0, 0, width, height);
+                }
+                glow(width * 0.28, height * 0.24, width * 0.45, accent, 0.30);
+                glow(width * 0.83, height * 0.72, width * 0.40, companion, 0.24);
+                glow(width * 0.57, height * 0.48, width * 0.25, accent, 0.10);
+            }
+            SequentialAnimation on drift {
+                running: field.auroraRunning
+                loops: Animation.Infinite
+                NumberAnimation { from: -1; to: 1; duration: 14000; easing.type: Easing.InOutSine }
+                NumberAnimation { from: 1; to: -1; duration: 14000; easing.type: Easing.InOutSine }
+            }
+            SequentialAnimation on opacity {
+                running: field.auroraRunning
+                loops: Animation.Infinite
+                NumberAnimation { from: 0.65; to: 1; duration: 8000; easing.type: Easing.InOutSine }
+                NumberAnimation { from: 1; to: 0.65; duration: 8000; easing.type: Easing.InOutSine }
+            }
+        }
+    }
 
     // faint dots that slowly brighten and dim
     Repeater {
-        model: field.dotCount
+        model: field.atmospheric ? field.dotCount * 2 : field.dotCount
         delegate: Rectangle {
+            visible: field.userOn
             readonly property real size: field.s(Math.random() < 0.18 ? 2.2 : 1.4)
             x: Math.random() * field.width
             y: Math.random() * field.height
@@ -62,6 +121,7 @@ Item {
         model: field.starCount
         delegate: Item {
             id: star
+            visible: field.running && flight.running
             property real t: 1                      // 0..1 along the path (1 = hidden until the first fall)
             property real startX: 0
             property real tail: 0
@@ -95,7 +155,7 @@ Item {
                 }
             }
             Rectangle {                              // glow
-                width: star.thick * 5
+                width: star.thick * (field.atmospheric ? 9 : 5)
                 height: width
                 x: -width / 2
                 y: -height / 2
@@ -111,9 +171,25 @@ Item {
                 color: field.tint
             }
 
+            Connections {
+                target: field
+                function onRunningChanged() {
+                    if (field.running) flight.start();
+                    else flight.stop();
+                }
+                function onResetMeteors() {
+                    flight.stop();
+                    star.t = 1;
+                    if (field.running) flight.start();
+                }
+            }
             SequentialAnimation {
-                running: field.running
+                id: flight
+                Component.onCompleted: { if (field.running) start(); }
+                onStopped: star.t = 1
                 loops: Animation.Infinite
+                // Clear the previous position before waiting for a new meteor.
+                ScriptAction { script: star.t = 1 }
                 PauseAnimation { duration: 300 + Math.random() * 5000 }
                 ScriptAction { script: star.respawn() }   // pick the path now, when the window has its size
                 NumberAnimation { target: star; property: "t"; from: 0; to: 1; duration: star.duration; easing.type: Easing.InQuad }

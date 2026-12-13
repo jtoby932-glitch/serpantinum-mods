@@ -10,7 +10,15 @@
       "base_sha256": "724f2ecd2cccea77538dd19edff6596d3740f7fd3c9ac8cd124b44707a1ed85a",
       "base": "base/src/quickshell/widgets/faces/music/MusicFaceLyricsSimple.qml",
       "ours": "files/src/quickshell/widgets/faces/music/MusicFaceLyricsSimple.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/d8cfa4de0ff8/base/src/quickshell/widgets/faces/music/MusicFaceLyricsSimple.qml",
+          "ours": "variants/d8cfa4de0ff8/files/src/quickshell/widgets/faces/music/MusicFaceLyricsSimple.qml",
+          "base_sha256": "d8cfa4de0ff85c9218165cce9e9d66a2a62601af8a633ce5e51b6e432a2faa8e",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/widgets/faces/visualizer/VisualizerFace.qml",
@@ -18,7 +26,15 @@
       "base_sha256": "7c767b651d87594902cbf0c70b121ac4fbcd767b1e5f9367fd9ce4617166f767",
       "base": "base/src/quickshell/widgets/faces/visualizer/VisualizerFace.qml",
       "ours": "files/src/quickshell/widgets/faces/visualizer/VisualizerFace.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/9a7ef67074be/base/src/quickshell/widgets/faces/visualizer/VisualizerFace.qml",
+          "ours": "variants/9a7ef67074be/files/src/quickshell/widgets/faces/visualizer/VisualizerFace.qml",
+          "base_sha256": "9a7ef67074be094bc78ff1868348641f1f85fcc6885f0ae1040ff35a8dd0003c",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/widgets/faces/music/qmldir",
@@ -34,7 +50,15 @@
       "base_sha256": "287bac643ce9f07616e600d3f41c2d244072dd5c7c76630dac3a23a610f8b8bc",
       "base": "base/src/quickshell/widgets/faces/music/MusicFace.qml",
       "ours": "files/src/quickshell/widgets/faces/music/MusicFace.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/d2fc15dba635/base/src/quickshell/widgets/faces/music/MusicFace.qml",
+          "ours": "variants/d2fc15dba635/files/src/quickshell/widgets/faces/music/MusicFace.qml",
+          "base_sha256": "d2fc15dba6353fd21b5a23442697fd226ec832f5b658230571d65ea08f94b948",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/widgets/faces/music/MusicFaceRound.qml",
@@ -42,7 +66,15 @@
       "base_sha256": "59f9beb640f5684e92452a574b16bcf0e89e793371aefd3d067c137d6ebc2e78",
       "base": "base/src/quickshell/widgets/faces/music/MusicFaceRound.qml",
       "ours": "files/src/quickshell/widgets/faces/music/MusicFaceRound.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/a91b5d908ddd/base/src/quickshell/widgets/faces/music/MusicFaceRound.qml",
+          "ours": "variants/a91b5d908ddd/files/src/quickshell/widgets/faces/music/MusicFaceRound.qml",
+          "base_sha256": "a91b5d908ddd8b90628bbf8f644cf9df306ce7152201754fe3be212457ec2dd6",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/widgets/faces/music/MusicFaceCover.qml",
@@ -50,7 +82,15 @@
       "base_sha256": "ebb1232ff13389c7f86e8997ae261c3112497f0c6ee0e3f7d4d3db0470d5991b",
       "base": "base/src/quickshell/widgets/faces/music/MusicFaceCover.qml",
       "ours": "files/src/quickshell/widgets/faces/music/MusicFaceCover.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/2e047eafe0f1/base/src/quickshell/widgets/faces/music/MusicFaceCover.qml",
+          "ours": "variants/2e047eafe0f1/files/src/quickshell/widgets/faces/music/MusicFaceCover.qml",
+          "base_sha256": "2e047eafe0f147bd40d1e2f90be7c91e78fab33513666e897ff98c78b9f56920",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/widgets/faces/visualizer/VisualizerFaceContinuous.qml",
@@ -58,7 +98,15 @@
       "base_sha256": "62f6dd14f43e35e3dbd4b2df9f591da4756515fc452395911fa2c027097af20a",
       "base": "base/src/quickshell/widgets/faces/visualizer/VisualizerFaceContinuous.qml",
       "ours": "files/src/quickshell/widgets/faces/visualizer/VisualizerFaceContinuous.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/54d6fb2c41ae/base/src/quickshell/widgets/faces/visualizer/VisualizerFaceContinuous.qml",
+          "ours": "variants/54d6fb2c41ae/files/src/quickshell/widgets/faces/visualizer/VisualizerFaceContinuous.qml",
+          "base_sha256": "54d6fb2c41ae912a193c3e52596ea6c6e2e4a162e32650a94d837bc2c9aea5a5",
+          "for": "t"
+        }
+      ]
     },
     {
       "path": "src/quickshell/widgets/faces/music/ArtColour.qml",
@@ -70,6 +118,64 @@
       "path": "src/quickshell/widgets/faces/music/WindowCover.qml",
       "action": "add",
       "ours": "files/src/quickshell/widgets/faces/music/WindowCover.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/music/LyricsColourPref.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/widgets/faces/music/LyricsColourPref.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/widgets/faces/music/MusicFaceLyrics.qml",
+      "action": "modify",
+      "base_sha256": "8ceb428ca40a315a64c7ac1127b4f6ea903b1c7015379d82616244e9bf16ee70",
+      "base": "base/src/quickshell/widgets/faces/music/MusicFaceLyrics.qml",
+      "ours": "files/src/quickshell/widgets/faces/music/MusicFaceLyrics.qml",
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/fa7fdd529d43/base/src/quickshell/widgets/faces/music/MusicFaceLyrics.qml",
+          "ours": "variants/fa7fdd529d43/files/src/quickshell/widgets/faces/music/MusicFaceLyrics.qml",
+          "base_sha256": "fa7fdd529d43690edcd1b9bcd17edab3232d575be7d5b4fede8edc4d7669a454",
+          "for": "t"
+        }
+      ]
+    },
+    {
+      "path": "src/assets/widgets/listening.json",
+      "action": "add",
+      "ours": "files/src/assets/widgets/listening.json",
+      "mode": "644"
+    },
+    {
+      "path": "src/assets/widgets/centre_clock.json",
+      "action": "add",
+      "ours": "files/src/assets/widgets/centre_clock.json",
+      "mode": "644"
+    },
+    {
+      "path": "src/assets/widgets/big_clock.json",
+      "action": "add",
+      "ours": "files/src/assets/widgets/big_clock.json",
+      "mode": "644"
+    },
+    {
+      "path": "src/assets/widgets/planner.json",
+      "action": "add",
+      "ours": "files/src/assets/widgets/planner.json",
+      "mode": "644"
+    },
+    {
+      "path": "src/assets/widgets/corners.json",
+      "action": "add",
+      "ours": "files/src/assets/widgets/corners.json",
+      "mode": "644"
+    },
+    {
+      "path": "src/assets/widgets/wellbeing.json",
+      "action": "add",
+      "ours": "files/src/assets/widgets/wellbeing.json",
       "mode": "644"
     }
   ]

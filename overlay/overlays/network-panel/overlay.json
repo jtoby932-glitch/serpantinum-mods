@@ -1,6 +1,6 @@
 {
   "name": "network-panel",
-  "description": "Network panel: Bluetooth radar labels read naturally (no underscores or hardware suffixes; bare addresses become Unnamed device)",
+  "description": "Network panel: Bluetooth radar labels read naturally (no underscores or hardware suffixes; bare addresses become Unnamed device); Bluetooth list view (BtList.qml, look.bt_view list|radar)",
   "captured_from": "2.7.2-9033d0355bf1",
   "captured_at": "2026-12-07 18:33:23",
   "files": [
@@ -10,6 +10,44 @@
       "base_sha256": "ff67d54afab565b37a608744b4d81b5e8b524ceeb3b940ded2531098f59ba49c",
       "base": "base/src/quickshell/network/NetworkCardLayer.qml",
       "ours": "files/src/quickshell/network/NetworkCardLayer.qml",
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/a63ce0520a2d/base/src/quickshell/network/NetworkCardLayer.qml",
+          "ours": "variants/a63ce0520a2d/files/src/quickshell/network/NetworkCardLayer.qml",
+          "base_sha256": "a63ce0520a2dc68e0f000abf59bb6df9b87984cf62bd9fc50ac3ba22fb357637",
+          "for": "t"
+        }
+      ]
+    },
+    {
+      "path": "src/quickshell/network/NetworkPopup.qml",
+      "action": "modify",
+      "base_sha256": "df69dd34e23333c1584fe8a6005382d94cc22d4a110a60d4789022c33224b430",
+      "base": "base/src/quickshell/network/NetworkPopup.qml",
+      "ours": "files/src/quickshell/network/NetworkPopup.qml",
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/826e71ccf38b/base/src/quickshell/network/NetworkPopup.qml",
+          "ours": "variants/826e71ccf38b/files/src/quickshell/network/NetworkPopup.qml",
+          "base_sha256": "826e71ccf38b8d0cb1c7bdd9cdedb997820a13206a00653c000114376558b275",
+          "for": "t"
+        }
+      ]
+    },
+    {
+      "path": "src/quickshell/network/qmldir",
+      "action": "modify",
+      "base_sha256": "349a251cdae2ef18030802f0adb9447c3500760eab650dadabeadb24f71e2ea3",
+      "base": "base/src/quickshell/network/qmldir",
+      "ours": "files/src/quickshell/network/qmldir",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/network/BtList.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/network/BtList.qml",
       "mode": "644"
     }
   ]

@@ -1,0 +1,42 @@
+{
+  "name": "Wellbeing",
+  "description": "Screen time, a pomodoro timer and the time you've been up, together on the left",
+  "widgets": [
+    {
+      "type": "user",
+      "variant": "material",
+      "anchor": "top left",
+      "x": 60,
+      "y": 60,
+      "w": 260,
+      "h": 140
+    },
+    {
+      "type": "wellbeing",
+      "variant": "default",
+      "anchor": "top left",
+      "x": 60,
+      "y": 230,
+      "w": 360,
+      "h": 290
+    },
+    {
+      "type": "timer",
+      "variant": "pomodoro",
+      "anchor": "top left",
+      "x": 440,
+      "y": 230,
+      "w": 300,
+      "h": 290
+    },
+    {
+      "type": "uptime",
+      "variant": "default",
+      "anchor": "top left",
+      "x": 760,
+      "y": 60,
+      "w": 200,
+      "h": 200
+    }
+  ]
+}

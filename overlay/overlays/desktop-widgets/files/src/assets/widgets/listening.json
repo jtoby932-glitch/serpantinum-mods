@@ -1,0 +1,44 @@
+{
+  "name": "Listening",
+  "description": "The record spinning in the middle, its lyrics on the right, bars along the bottom and a small clock",
+  "widgets": [
+    {
+      "type": "music",
+      "variant": "round",
+      "anchor": "center",
+      "x": 0,
+      "y": -60,
+      "w": 280,
+      "h": 280
+    },
+    {
+      "type": "music",
+      "variant": "simpleLyrics",
+      "anchor": "center right",
+      "x": 40,
+      "y": 0,
+      "w": 360,
+      "h": 640,
+      "lyricsLines": 4,
+      "lyricsAlignment": "center"
+    },
+    {
+      "type": "visualizer",
+      "variant": "bars",
+      "anchor": "bottom left",
+      "stretchWidth": true,
+      "x": 0,
+      "y": 0,
+      "h": 160
+    },
+    {
+      "type": "time",
+      "variant": "minimal",
+      "anchor": "bottom left",
+      "x": 60,
+      "y": 200,
+      "w": 250,
+      "h": 120
+    }
+  ]
+}

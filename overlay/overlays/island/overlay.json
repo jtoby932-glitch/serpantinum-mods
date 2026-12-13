@@ -1,6 +1,6 @@
 {
   "name": "island",
-  "description": "Island: live shape at the top (Pill, Notch, Orb) for notifications, music, volume, workspaces; Settings > Island via look.island_*. Stacks on launcher-styles' Shell.qml (its Shell.qml hook ships in launcher-styles)",
+  "description": "Island: live shape at the top (Pill, Notch, Orb) for notifications, music, volume, workspaces; Settings > Island via look.island_*. Stacks on launcher-styles' Shell.qml",
   "captured_from": "2.7.2-9033d0355bf1",
   "captured_at": "2026-12-07 18:04:55",
   "files": [
@@ -26,6 +26,30 @@
       "path": "src/quickshell/island/IslandTextBtn.qml",
       "action": "add",
       "ours": "files/src/quickshell/island/IslandTextBtn.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/island/IslandGrid.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/island/IslandGrid.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/island/IslandDashAvatar.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/island/IslandDashAvatar.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/island/IslandDashCover.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/island/IslandDashCover.qml",
+      "mode": "644"
+    },
+    {
+      "path": "src/quickshell/island/IslandDashProgress.qml",
+      "action": "add",
+      "ours": "files/src/quickshell/island/IslandDashProgress.qml",
       "mode": "644"
     }
   ]

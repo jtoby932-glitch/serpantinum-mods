@@ -10,10 +10,20 @@ on-screen display designs, plus how windows sit (gaps, corners, border) and move
   serp-theme save NAME       save what you have now as a theme of your own
   serp-theme delete ID       remove a theme of your own
 
+Each theme also remembers its own desktop: the widget layout and whether the dock shows. Leaving a theme
+keeps the layout you had on it; coming back puts it back. Your saved themes take the layout along. Switch this
+off with look.theme_widgets=false (Settings > Theme > Desktop themes) to leave widgets alone, as before.
+
+A preset with "widgets" names one of Serpantinum's widget layouts (src/assets/widgets/<id>.json). The first time
+you pick that theme it puts that layout on every screen; after that it remembers yours, as above.
+
+A theme marked "bare" also empties the desktop: it hides the dock and takes every desktop widget away. What was
+there is kept in themes.json and comes back with undo or with the next theme that isn't bare.
+
 Values are written with `serp-settings setmany`, so they land in ~/.config/serp-settings/hypr.ini and apply
 live. Your own themes are kept in ~/.config/serp-settings/themes.json.
 """
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
@@ -28,7 +38,17 @@ KEYS = [
     "general.gaps_in", "general.gaps_out", "general.border_size", "decoration.rounding",
     "decoration.blur.enabled", "decoration.dim_inactive",
     "motion.window_style", "motion.workspace_style",
+    # (a theme's values may also hold "theme.*" hints for the Settings card, e.g. theme.no_dock; they aren't settings)
+    # the extras a bare theme switches off; the other presets put Serpantinum's defaults back
+    "look.bar_widgets", "look.shooting_stars", "look.popup_stars", "look.wp_stars",
+    "look.lock_weather", "look.lock_greeting", "look.lock_avatar", "look.lock_media", "look.lock_seconds",
 ]
+EXTRAS = {"look.bar_widgets": "serpantinum", "look.shooting_stars": True, "look.popup_stars": True, "look.wp_stars": True,
+          "look.lock_weather": True, "look.lock_greeting": True, "look.lock_avatar": True, "look.lock_media": True,
+          "look.lock_seconds": True}
+SETTINGS_JSON = HOME / ".config/serpantinum/settings.json"
+WIDGETS = HOME / ".local/state/serpantinum/widgets"
+SHELL_QML = HOME / ".local/share/serpantinum/current/src/quickshell/Shell.qml"
 
 
 def P(pid, name, desc, bar, ws, dock, hub, island, launcher, lock, halo, gin, gout, border, rounding, blur, dim, win, wsm):
@@ -53,15 +73,142 @@ PRESETS = [
       "ribbon", "numbers", "tiles", "bento", "notch", "carousel", "expressive", "auto", 6, 10, 2, 18, True, False, "popin", "slidevert"),
     P("floating", "Floating", "Nothing touches the edges: floating islands for the bar, bubbles in the dock, a ring menu, an orb",
       "islands", "dots", "bubbles", "ring", "orb", "orbit", "nebula", "subtle", 8, 18, 1, 20, True, False, "popin", "slidefade 20%"),
+    P("bare", "Bare", "Nothing but your wallpaper: a whisper of a bar with only workspaces, clock and tray, no dock, no widgets, no island, no stars",
+      "rail", "dots", "minimal", "sidebar", "off", "classic", "classic", "off", 3, 6, 1, 8, True, False, "slide", "fade"),
     P("zen", "Zen", "Calm and quiet: a soft rail, a shelf dock, the strip menu, other windows dimmed so the one you use stands out",
       "rail", "numbers", "shelf", "strip", "pill", "prism", "vault", "off", 3, 8, 1, 10, True, True, "gnomed", "fade"),
+    # premade desktops: each also brings a widget layout (WIDGETS_FOR below)
+    P("studio", "Studio", "For listening: the record spinning in the middle, lyrics on the right, bars along the bottom, a glowing halo island",
+      "glass", "dots", "bubbles", "ring", "halo", "orbit", "nebula", "subtle", 6, 14, 1, 18, True, False, "popin", "slidefade 20%"),
+    P("workday", "Workday", "Get things done: date, weather, the month, a pomodoro timer and notes on the desktop, other windows dimmed",
+      "classic", "numbers", "shelf", "grid", "notch", "prism", "classic", "off", 4, 8, 1, 10, True, True, "slide", "slide"),
+    P("clockface", "Clockface", "One analogue clock in the middle of an otherwise empty desktop, a thin rail and a quiet dock",
+      "rail", "dots", "minimal", "sidebar", "off", "classic", "orbit", "subtle", 3, 6, 1, 10, True, False, "slide", "fade"),
+    P("nocturne", "Nocturne", "Dark and soft for the evening: a big clock with the weather, floating islands for the bar, an orb island",
+      "islands", "dots", "minimal", "ring", "orb", "orbit", "nebula", "subtle", 6, 14, 1, 16, True, True, "gnomed", "fade"),
+    P("corners", "Corners", "Small things in the corners and the middle left free: clock, weather, music and uptime, a capsule island",
+      "glass", "numbers", "tiles", "bento", "pill", "carousel", "tide", "auto", 5, 10, 1, 14, True, False, "popin", "slide"),
+    P("balance", "Balance", "Screen time, a focus timer and your day on the desktop, a calm rail and the strip menu",
+      "rail", "numbers", "shelf", "strip", "notch", "prism", "vault", "off", 4, 10, 1, 12, True, True, "gnomed", "fade"),
 ]
+WIDGETS_FOR = {"studio": "listening", "workday": "planner", "clockface": "centre_clock", "nocturne": "big_clock",
+               "corners": "corners", "balance": "wellbeing"}
 
 
 # the on-screen display design for each preset
-OSD = {"serpantinum": "classic", "glass": "ring", "minimal": "line", "neon": "line", "ribbon": "capsule", "floating": "ring", "zen": "capsule"}
+OSD = {"studio": "ring", "workday": "classic", "clockface": "line", "nocturne": "capsule", "corners": "capsule", "balance": "line", "bare": "line", "serpantinum": "classic", "glass": "ring", "minimal": "line", "neon": "line", "ribbon": "capsule", "floating": "ring", "zen": "capsule"}
 for _p in PRESETS:
     _p["values"]["look.osd_style"] = OSD[_p["id"]]
+    _p["values"].update(EXTRAS)
+    if _p["id"] in WIDGETS_FOR:
+        _p["widgets"] = WIDGETS_FOR[_p["id"]]
+_bare = next(p for p in PRESETS if p["id"] == "bare")
+_bare["bare"] = True
+_bare["values"].update({"theme.no_dock": True, "look.bar_widgets": "design", "look.shooting_stars": False, "look.popup_stars": False,
+                        "look.wp_stars": False, "look.lock_weather": False, "look.lock_greeting": False,
+                        "look.lock_avatar": False, "look.lock_media": False, "look.lock_seconds": False})
+
+
+# ---- the desktop itself: the dock and the widgets (not hypr.ini settings) ----
+def write_json(path, data, indent):
+    tmp = path.with_name(f".{path.name}.tmp{os.getpid()}")
+    tmp.write_text(json.dumps(data, indent=indent, ensure_ascii=False) + "\n")
+    os.replace(tmp, path)
+
+
+def monitors():
+    try:
+        return [m["name"] for m in json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=5).stdout)]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return [p.name for p in WIDGETS.iterdir() if (p / "layout.json").is_file()] if WIDGETS.is_dir() else []
+
+
+def desk_state():
+    dock = True
+    try:
+        dock = json.loads(SETTINGS_JSON.read_text()).get("dock", {}).get("enabled", True) is not False
+    except (OSError, ValueError, AttributeError):
+        pass
+    widgets = {}
+    for mon in monitors():
+        try:
+            widgets[mon] = json.loads((WIDGETS / mon / "layout.json").read_text())
+        except (OSError, ValueError):
+            widgets[mon] = []
+    return {"dock": dock, "widgets": widgets}
+
+
+def is_empty(desk):
+    return desk and not desk.get("dock") and not any(desk.get("widgets", {}).values())
+
+
+def set_desk(desk):
+    # the dock: only dock.enabled changes in Serpantinum's settings file; nothing else is read out or touched
+    try:
+        data = json.loads(SETTINGS_JSON.read_text())
+        if data.get("dock", {}).get("enabled", True) != desk["dock"]:
+            data.setdefault("dock", {})["enabled"] = desk["dock"]
+            write_json(SETTINGS_JSON, data, 2)
+    except (OSError, ValueError) as e:
+        print(f"serp-theme: couldn't change the dock: {e}", file=sys.stderr)
+    for mon, layout in desk.get("widgets", {}).items():
+        f = WIDGETS / mon / "layout.json"
+        if not f.parent.is_dir():
+            continue
+        try:
+            cur = json.loads(f.read_text())
+        except (OSError, ValueError):
+            cur = None
+        if cur == layout:
+            continue
+        write_json(f, layout, None)
+        subprocess.run(["qs", "-p", str(SHELL_QML), "ipc", "call", f"widgets-{mon}", "reload"], capture_output=True, timeout=10)
+
+
+EMPTY = lambda: {"dock": False, "widgets": {m: [] for m in monitors()}}
+
+ASSETS = HOME / ".local/share/serpantinum/current/src/assets/widgets"
+BASE_KEYS = {"type", "variant", "anchor", "x", "y", "w", "h", "width", "height", "stretchWidth", "stretchHeight",
+             "opacity", "rotation", "imagePath"}
+
+
+def screen_sizes():
+    try:
+        ms = json.loads(subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=5).stdout)
+        return {m["name"]: (round(m["width"] / m.get("scale", 1)), round(m["height"] / m.get("scale", 1))) for m in ms}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {m: (1920, 1080) for m in monitors()}
+
+
+def widget_layout(pid, sw, sh):
+    """One of Serpantinum's widget presets placed on a sw x sh screen, the way Settings > Widgets places it."""
+    d = json.loads((ASSETS / f"{pid}.json").read_text())
+    out = []
+    for i, w in enumerate(d.get("widgets", [])):
+        sx, sy = bool(w.get("stretchWidth")), bool(w.get("stretchHeight"))
+        ww = sw if sx else float(w.get("w", w.get("width", 250)))
+        wh = sh if sy else float(w.get("h", w.get("height", 120)))
+        x, y = float(w.get("x", 0)), float(w.get("y", 0))
+        a = str(w.get("anchor", "")).lower()
+        if a:
+            if "right" in a: x = sw - ww - x
+            elif "center" in a and "left" not in a: x = (sw - ww) / 2 + x
+            if "bottom" in a: y = sh - wh - y
+            elif "vcenter" in a or ("center" in a and "top" not in a and "bottom" not in a): y = (sh - wh) / 2 + y
+        if sx: x = 0
+        if sy: y = 0
+        item = {k: v for k, v in w.items() if k not in BASE_KEYS}
+        item.update({"type": w["type"], "wType": w["type"], "wVariant": w.get("variant", "default"), "anchor": "",
+                     "wX": round(x), "wY": round(y), "wWidth": round(ww), "wHeight": round(wh),
+                     "stretchWidth": sx, "stretchHeight": sy, "wOpacity": w.get("opacity", 1), "wRotation": w.get("rotation", 0),
+                     "wImagePath": w.get("imagePath", ""), "imagePath": w.get("imagePath", ""),
+                     "wId": f"w_theme_{pid}_{i}"})
+        out.append(item)
+    return out
+
+
+def preset_desk(pid):
+    return {"dock": True, "widgets": {m: widget_layout(pid, *wh) for m, wh in screen_sizes().items()}}
 
 
 def current():
@@ -122,14 +269,46 @@ def cmd_list():
                       "undo": bool(store.get("undo")), "last": store.get("last")}))
 
 
+def remember_on():
+    return SS.read_ini().get("look.theme_widgets", True) not in (False, "false", "0", "off")
+
+
 def cmd_apply(tid):
     store = load_store()
     t = next((t for t in all_themes(store) if t["id"] == tid), None)
     if not t:
         sys.exit(f"no theme called {tid}")
     store["undo"] = current()
+    desk = desk_state()
+    store["undo_desk"] = desk
+    remember = remember_on()
+    layouts = store.setdefault("layouts", {})
+    if remember and store.get("last") and not (store["last"] == "bare" and is_empty(desk)):
+        layouts[store["last"]] = desk                  # the theme we leave keeps the desktop it had
     store["last"] = tid
+    if t.get("bare"):
+        if not is_empty(desk):
+            store["desk_saved"] = desk
+        target = EMPTY()
+    elif remember and tid in layouts:
+        target = layouts[tid]
+    elif remember and t.get("desk"):
+        target = t["desk"]                             # a saved theme of your own brings its layout
+    elif remember and t.get("widgets"):
+        try:
+            target = preset_desk(t["widgets"])          # a premade desktop: its widget layout, placed for this screen
+        except (OSError, ValueError, KeyError) as e:
+            print(f"serp-theme: couldn't read the {t['widgets']} widget layout: {e}", file=sys.stderr)
+            target = None
+    elif is_empty(desk) and store.get("desk_saved"):
+        target = store["desk_saved"]                  # coming out of Bare: what was there before
+    else:
+        target = None
+    if not t.get("bare") and target is not None and not is_empty(target):
+        store.pop("desk_saved", None)
     save_store(store)
+    if target is not None:
+        set_desk(target)
     setmany(t["values"])
 
 
@@ -138,9 +317,18 @@ def cmd_undo():
     if not store.get("undo"):
         sys.exit("nothing to undo")
     prev = store["undo"]
+    prev_desk = store.get("undo_desk")
     store["undo"] = current()
+    now_desk = desk_state()
+    store["undo_desk"] = now_desk
     store["last"] = None
+    if prev_desk is not None:
+        store["desk_saved"] = now_desk if is_empty(prev_desk) and not is_empty(now_desk) else store.get("desk_saved") if is_empty(prev_desk) else None
+        if store["desk_saved"] is None:
+            store.pop("desk_saved")
     save_store(store)
+    if prev_desk is not None:
+        set_desk(prev_desk)
     setmany(prev)
 
 
@@ -151,7 +339,7 @@ def cmd_save(name):
     store = load_store()
     tid = "my-" + (re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "theme")
     store["custom"] = [t for t in store["custom"] if t["id"] != tid]
-    store["custom"].append({"id": tid, "name": name, "desc": "Saved from your own setup", "values": current()})
+    store["custom"].append({"id": tid, "name": name, "desc": "Saved from your own setup", "values": current(), "desk": desk_state()})
     save_store(store)
     print(tid)
 
@@ -162,6 +350,7 @@ def cmd_delete(tid):
     store["custom"] = [t for t in store["custom"] if t["id"] != tid]
     if len(store["custom"]) == n:
         sys.exit(f"no theme of your own called {tid}")
+    store.get("layouts", {}).pop(tid, None)
     save_store(store)
 
 

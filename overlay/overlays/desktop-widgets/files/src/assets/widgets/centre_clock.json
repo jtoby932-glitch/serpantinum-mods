@@ -1,0 +1,15 @@
+{
+  "name": "Centre clock",
+  "description": "One analogue clock in the middle of the screen and nothing else",
+  "widgets": [
+    {
+      "type": "time",
+      "variant": "materialAnalog",
+      "anchor": "center",
+      "x": 0,
+      "y": 0,
+      "w": 380,
+      "h": 380
+    }
+  ]
+}

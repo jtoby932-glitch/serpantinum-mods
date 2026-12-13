@@ -22,20 +22,20 @@ RowLayout {
         Layout.preferredWidth: sec.s(4)
         Layout.preferredHeight: sec.s(18)
         radius: width / 2
-        color: ThemeBackend.mauve
+        color: Qt.alpha(ThemeBackend.mauve, 0.65)
     }
     Text {
         text: sec.text
         font.family: ThemeBackend.fontFamily
         font.pixelSize: sec.s(15)
         font.bold: true
-        font.letterSpacing: 0.6
+        font.letterSpacing: 0.2
         color: ThemeBackend.text
     }
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: 1
         Layout.alignment: Qt.AlignVCenter
-        color: Qt.alpha(ThemeBackend.mauve, 0.25)
+        color: Qt.alpha(ThemeBackend.text, 0.07)
     }
 }

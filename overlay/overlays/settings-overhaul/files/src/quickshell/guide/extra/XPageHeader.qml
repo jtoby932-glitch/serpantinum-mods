@@ -19,21 +19,11 @@ Rectangle {
     radius: Math.min(ThemeBackend.borderRadius + s(6), s(22))
     gradient: Gradient {
         orientation: Gradient.Horizontal
-        GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.surface1, 0.75) }
-        GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.surface0, 0.35) }
+        GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.surface1, 0.38) }
+        GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.surface0, 0.22) }
     }
     border.width: 1
-    border.color: Qt.alpha(ThemeBackend.mauve, 0.3)
-
-    Text {
-        anchors.right: parent.right
-        anchors.rightMargin: hdr.s(18)
-        anchors.verticalCenter: parent.verticalCenter
-        text: hdr.icon
-        font.family: ThemeBackend.iconFont
-        font.pixelSize: hdr.s(84)
-        color: Qt.alpha(ThemeBackend.text, 0.06)
-    }
+    border.color: Qt.alpha(ThemeBackend.text, 0.08)
 
     RowLayout {
         id: col
@@ -48,13 +38,13 @@ Rectangle {
             Layout.preferredWidth: hdr.s(52)
             Layout.preferredHeight: hdr.s(52)
             radius: hdr.s(16)
-            color: ThemeBackend.mauve
+            color: Qt.alpha(ThemeBackend.mauve, 0.14)
             Text {
                 anchors.centerIn: parent
                 text: hdr.icon
                 font.family: ThemeBackend.iconFont
                 font.pixelSize: hdr.s(26)
-                color: ThemeBackend.crust
+                color: ThemeBackend.mauve
             }
         }
         ColumnLayout {

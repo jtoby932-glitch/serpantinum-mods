@@ -10,7 +10,15 @@
       "base_sha256": "1e727c6b4f032446450017a71e054c9f0863537f6d2e3463791251536d70a9ba",
       "base": "base/src/quickshell/widgets/Widget.qml",
       "ours": "files/src/quickshell/widgets/Widget.qml",
-      "mode": "644"
+      "mode": "644",
+      "variants": [
+        {
+          "base": "variants/3b84f8153edb/base/src/quickshell/widgets/Widget.qml",
+          "ours": "variants/3b84f8153edb/files/src/quickshell/widgets/Widget.qml",
+          "base_sha256": "3b84f8153edbeece86c7122fd566600817d998a24c0fa78dbfd2b60d071c035c",
+          "for": "t"
+        }
+      ]
     }
   ]
 }
